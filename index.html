@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fff8f0">
+  <meta name="description" content="千葉市のどこでもこどもカフェ。子どもたちが安心して過ごせる地域の居場所を紹介します。">
+  <title>どこでもこどもカフェ｜千葉市</title>
+  
+  <!-- Google Fonts: Zen Maru Gothic + DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="top-note">
+    <span class="top-note-dot"></span> こどもたちの「ただいま」が聞こえる、まちの居場所。
+  </div>
+
+  <!-- ========================================================================
+       ヘッダー & ナビゲーション
+       ======================================================================== -->
+  <header class="site-header">
+    <a class="brand" href="?page=home" aria-label="どこでもこどもカフェ トップ">
+      <span class="city-mark">千葉市<br><b>CHIBA</b></span>
+      <span class="brand-copy">
+        <strong>どこでもこどもカフェ</strong>
+        <small>CHILDREN'S THIRD PLACE</small>
+      </span>
+    </a>
+    <nav class="main-nav" aria-label="メインナビゲーション">
+      <a class="nav-link" href="?page=news">お知らせ</a>
+      <a class="nav-link" href="?page=about">カフェを知る</a>
+      <a class="nav-link" href="?page=host">主催者</a>
+      <a class="nav-link" href="?page=activities">活動内容</a>
+      <a class="nav-link" href="?page=access">アクセス</a>
+      <a class="nav-link" href="?page=faq">よくある質問</a>
+      <a class="nav-cta" href="?page=join">参加してみる <span>↗</span></a>
+    </nav>
+    <button class="mobile-menu" id="mobileMenu" aria-label="メニューを開く">☰</button>
+  </header>
+
+  <main id="top">
+    <aside class="prototype-note"><b>Prototype</b> このサイトは体験イメージを伝えるためのサンプルです。掲載内容はデモ用の仮設定です。</aside>
+    <!-- ========================================================================
+         ヒーローセクション
+         ======================================================================== -->
+    <section class="hero section-wrap">
+      <div class="hero-copy">
+        <div class="eyebrow"><span>✳</span> CHIBA CITY / KODOMO CAFE</div>
+        <h1 data-field="tagline">「おかえり」と「やってみたい」が<br><em>ここにある。</em></h1>
+        
+        <div class="hero-actions">
+          <a class="button button-primary" href="?page=about">カフェをのぞいてみる <span>↗</span></a>
+        </div>
+        <div class="hero-footnote"><span class="mini-heart">♥</span> きょうの「たのしい」、見つけにいこう。</div><span class="hero-spark hero-spark-one">✳</span><span class="hero-spark hero-spark-two">♡</span>
+      </div>
+      <div class="hero-visual">
+        <div class="photo photo-main"><img data-image="hero1" alt="子どもたちがテーブルを囲んで過ごす様子"></div>
+        <div class="photo photo-top"><img data-image="hero2" alt="工作を楽しむ子どもたち"></div>
+        <div class="photo photo-bottom"><img data-image="hero3" alt="あたたかなカフェスペース"></div>
+        <div class="sticker sticker-sun">きみの<br>ペースで<br>いいんだよ <span>☀</span></div>
+        <div class="visual-caption"><span class="caption-dot"></span><span data-field="visualCaption">みんなの「好き」が集まる場所</span></div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         お知らせ・活動記録
+         ======================================================================== -->
+    <section class="news-section section-wrap" id="news">
+      <div class="section-heading">
+        <div><span class="section-kicker">NEWS & JOURNAL</span><h2>カフェからのお知らせ</h2></div>
+        <span class="heading-note">日々のようすをお届けします <span>✳</span></span>
+      </div>
+      <div class="news-grid" id="newsGrid"></div>
+    </section>
+
+    <!-- ========================================================================
+         カフェについて (基本情報 & インサイト)
+         ======================================================================== -->
+    <section class="about-section" id="about">
+      <div class="section-wrap">
+        <div class="section-heading">
+          <div><span class="section-kicker">ABOUT THIS CAFE</span><h2>このカフェについて</h2></div>
+          <div class="cafe-switch">
+            <label for="cafeSelect"><i class="fa-solid fa-location-dot"></i> カフェ切替:</label>
+            <select id="cafeSelect" aria-label="カフェを選択"></select>
+          </div>
+        </div>
+        <div class="about-grid">
+          <div class="info-card">
+            <div class="card-topline"><span class="card-icon">☕</span><span class="small-label">CAFE INFORMATION</span></div>
+            <h3 data-field="name">ひだまり</h3>
+            <p class="info-intro" data-field="shortDescription"></p>
+            <dl class="spec-list" id="specList"></dl>
+            <div class="info-footer">
+              <span>※開催日・内容は変更になる場合があります。</span>
+              <a data-link="officialUrl" href="#" target="_blank" rel="noopener">千葉市公式で確認 ↗</a>
+            </div>
+          </div>
+          <div class="insight-card">
+            <div class="card-topline"><span class="card-icon">✿</span><span class="small-label">THE CAFE AT A GLANCE</span></div>
+            <h3>どんな場所？</h3>
+            <div class="visitors">
+              <div>
+                <span class="metric-label">月間来場数</span>
+                <strong><span data-field="monthlyVisitors">—</span><small>人 / 月</small></strong>
+              </div>
+              <span class="metric-bubble">みんなの居場所</span>
+            </div>
+            <div class="chart-block">
+              <div class="chart-title">年齢層 <small>参加者のめやす</small></div>
+              <div id="ageBars"></div>
+            </div>
+            <div class="chart-block">
+              <div class="chart-title">男女比</div>
+              <div class="gender-bar" id="genderBar"></div>
+              <div class="gender-legend" id="genderLegend"></div>
+            </div>
+            <div class="mood-tags" id="moodTags"></div>
+            <p class="sample-note">※参加者データはデモ用サンプルです。実際の集計値に差し替えてご利用ください。</p>
+          </div>
+        </div>
+        <div class="facility-panel">
+          <div>
+            <span class="section-kicker">FACILITIES</span>
+            <h3>設備・サービス</h3>
+            <p>安心して過ごせる環境を整えています。</p>
+          </div>
+          <div class="facility-list" id="facilityList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         主催者紹介
+         ======================================================================== -->
+    <section class="host-section section-wrap" id="host">
+      <div class="host-photo">
+        <img data-image="hostPhoto" alt="主催者の写真">
+        <span class="host-photo-label">YOUR NEIGHBORHOOD FRIEND</span>
+      </div>
+      <div class="host-copy">
+        <span class="section-kicker">MEET THE HOST</span>
+        <h2>この場所をつくる人</h2>
+        <div class="host-role" data-field="hostRole">主催者・スタッフ</div>
+        <h3 data-field="hostName">カフェスタッフ</h3>
+        <p class="host-message" data-field="hostMessage"></p>
+        <div class="host-history">
+          <strong>これまでの活動・想い</strong>
+          <p data-field="hostHistory"></p>
+        </div>
+        <div class="host-signature">いつでも、待っています。 <span>♡</span></div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         活動内容 & 動画
+         ======================================================================== -->
+    <section class="activity-section" id="activities">
+      <div class="section-wrap">
+        <div class="section-heading">
+          <div><span class="section-kicker">A DAY AT THE CAFE</span><h2>ここでできること</h2></div>
+          <span class="heading-note">過ごし方は、ひとりひとり違っていい。 <span>♡</span></span>
+        </div>
+        <div class="activity-grid" id="activityGrid"></div>
+        <div class="video-panel">
+          <div class="video-copy">
+            <span class="section-kicker">MOVIE</span>
+            <h3>動画で見る、カフェの雰囲気</h3>
+            <p data-field="videoCaption">いつものカフェの様子を動画でご紹介します。</p>
+            <span class="video-tip">※編集モードからお好みのYouTube動画URLに変更できます。</span>
+          </div>
+          <div class="video-frame" id="videoFrame">
+            <div class="video-placeholder">
+              <span>▶</span>
+              <p>紹介動画</p>
+              <small>YouTube動画を設定してください</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         場所・アクセス
+         ======================================================================== -->
+    <section class="access-section section-wrap" id="access">
+      <div class="section-heading">
+        <div><span class="section-kicker">ACCESS</span><h2>場所・アクセス</h2></div>
+        <span class="heading-note">迷ったら、気軽にお問い合わせください。</span>
+      </div>
+      <div class="access-grid">
+        <div class="map-frame" id="mapFrame"></div>
+        <div class="access-copy">
+          <span class="map-pin">⌖</span>
+          <h3 data-field="name">ひだまり</h3>
+          <p class="address" data-field="address"></p>
+          <div class="access-detail" data-field="accessDetail"></div>
+          <a class="button button-outline" id="mapLink" href="#" target="_blank" rel="noopener">Google マップで経路を見る ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq-section section-wrap" id="faq">
+      <div class="section-heading">
+        <div><span class="section-kicker">ASK THE CAFE</span><h2>よくある質問</h2></div>
+        <span class="heading-note">気になる質問をタップしてね <span>✿</span></span>
+      </div>
+      <details><summary>どんな格好で行けばいいですか？</summary><p>いつもの服装で大丈夫です。動きやすく、汚れても気にならない服がおすすめ。工作の日は絵の具を使うこともあるので、お気に入りの服はおうちでお留守番させてくださいね。</p></details>
+      <details><summary>何を持っていけばいいですか？</summary><p>飲み物とハンカチがあればOKです。遊び道具や宿題を持ってきても大丈夫。工作やクッキングの日は、必要なものをイベント案内でお知らせします。</p></details>
+      <details><summary>予約しないと参加できませんか？</summary><p>いつものカフェタイムは予約なしで参加できます。クッキングや季節のイベントは定員制なので、イベントページからお申し込みください。</p></details>
+      <details><summary>ひとりで参加できますか？</summary><p>小学生以上のお子さんはひとりでの参加も歓迎です。入口でスタッフがお迎えするので、初めての日は保護者の方と一緒に来ても安心です。</p></details>
+      <details><summary>保護者も一緒に過ごせますか？</summary><p>もちろんです。親子で遊べるスペースや保護者向けの休憩コーナーもあります。お子さんの様子を見ながら、ゆっくりお過ごしください。</p></details>
+      <details><summary>参加費や対象年齢を教えてください</summary><p>小学生から高校生まで参加できます。参加費は無料で、おやつ作りなど一部のイベントでは材料費（100〜300円程度）がかかる場合があります。</p></details>
+      <details><summary>アレルギーがある場合はどうしたらいいですか？</summary><p>申し込みフォームの連絡欄にご記入ください。おやつやクッキングの材料を事前にお伝えし、安心して楽しめる方法を一緒に相談します。</p></details>
+    </section>
+
+    <!-- ========================================================================
+         参加案内 & お問い合わせ
+         ======================================================================== -->
+    <section class="join-section" id="join">
+      <div class="section-wrap">
+        <div class="join-heading">
+          <span class="section-kicker">HOW TO JOIN</span>
+          <h2>参加までの3ステップ</h2>
+          <p>むずかしい手続きはありません。まずは気軽にご連絡ください。</p>
+        </div>
+        <div class="steps-grid" id="stepsGrid">
+          <article class="step-card">
+            <span class="step-number">01</span>
+            <span class="step-icon">🔎</span>
+            <h3>開催日をチェック</h3>
+            <p>カフェの開催日時や対象年齢を確認しましょう。</p>
+          </article>
+          <article class="step-card">
+            <span class="step-number">02</span>
+            <span class="step-icon">✉️</span>
+            <h3>参加方法を確認</h3>
+            <p>申込が必要かどうか、フォームや電話で確認しましょう。</p>
+          </article>
+          <article class="step-card">
+            <span class="step-number">03</span>
+            <span class="step-icon">🌷</span>
+            <h3>当日、遊びに行こう</h3>
+            <p>手ぶらで気をつけてお越しください。スタッフがお迎えします。</p>
+          </article>
+        </div>
+        <div class="contact-panel">
+          <div>
+            <span class="section-kicker">CONTACT</span>
+            <h2>気になることは、お気軽に。</h2>
+            <p>初めての参加や見学についても、お問い合わせください。</p>
+          </div>
+          <div class="contact-actions">
+            <button class="button button-white" id="openApply">Webで参加相談 <span>↗</span></button>
+            <a class="button button-line" id="lineLink" href="#" target="_blank" rel="noopener">LINEで相談</a>
+            <a class="phone-link" id="phoneLink" href="tel:">☎ <span data-field="phone">電話番号を設定</span></a>
+          </div>
+        </div>
+        <div class="city-footer-note">
+          「どこでもこどもカフェ」は、千葉市が市民ボランティア団体等による子どもの居場所づくりを支援する取り組みです。
+          <a href="https://www.city.chiba.jp/kodomomirai/kodomomirai/kikaku/cafe.html" target="_blank" rel="noopener">千葉市公式サイト ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="videoDialog" class="video-dialog"><button class="dialog-close" id="closeVideo" aria-label="動画を閉じる">×</button><div class="video-modal-frame" id="videoModalFrame"></div></dialog>
+  <button id="pageTop" class="page-top" aria-label="ページ上部へ">↑<small>TOP</small></button>
+  <button id="floatingMenu" class="floating-menu" type="button" aria-label="メニューを開く" aria-controls="floatingMenuPanel" aria-expanded="false">☰<span>メニュー</span></button>
+  <nav id="floatingMenuPanel" class="floating-menu-panel" aria-label="固定メニュー" hidden>
+    <div class="floating-panel-head"><strong>どこへ行こう？</strong><button id="closeFloatingMenu" type="button" aria-label="メニューを閉じる">×</button></div>
+    <a href="?page=home">🏠 ホーム</a><a href="?page=news">📣 お知らせ</a><a href="?page=about">☕ カフェを知る</a><a href="?page=host">🧑‍🤝‍🧑 主催者</a><a href="?page=activities">🎨 活動内容</a><a href="?page=access">📍 アクセス</a><a href="?page=join">🌷 参加案内</a><a href="?page=faq">💬 よくある質問</a>
+  </nav>
+  <!-- ========================================================================
+       フッター
+       ======================================================================== -->
+  <footer class="site-footer">
+    <div class="footer-links">
+      <div><b>カフェをたのしむ</b><a href="?page=about">カフェをさがす</a><a href="?page=activities">あそびと活動</a><a href="?page=news">お知らせ・イベント</a></div>
+      <div><b>はじめての方へ</b><a href="?page=join">参加ガイド</a><a href="?page=faq">よくある質問</a><a href="?page=access">アクセス</a></div>
+      <div><b>いっしょにつくる</b><a href="?page=host">スタッフ紹介</a><a href="?page=join">ボランティア案内</a><a href="?page=join">お問い合わせ</a></div>
+      <div><b>関連リンク</b><a href="https://www.city.chiba.jp/kodomomirai/kodomomirai/kikaku/cafe.html" target="_blank" rel="noopener">千葉市「どこでもこどもカフェ」↗</a><a href="https://www.city.chiba.jp/" target="_blank" rel="noopener">千葉市公式サイト ↗</a></div>
+    </div>
+    <div class="footer-brand">☀ どこでもこどもカフェ</div>
+    <span>© Chiba City / Prototype</span>
+
+    <a href="#top">ページ上部へ ↑</a>
+  </footer>
+
+  <!-- ========================================================================
+       編集モード用 浮遊ボタン & ツールバー (管理者向けCMS)
+       ======================================================================== -->
+  <div class="edit-launcher" id="editLauncher" title="編集モード切り替え (Ctrl + Shift + E)">
+    ✎ <span>編集</span>
+  </div>
+
+  <div class="editor-toolbar" id="editorToolbar" hidden>
+    <div class="toolbar-title">
+      <span class="toolbar-dot"></span>
+      <strong>かんたん編集モード中</strong>
+      <small>文字や写真をクリックして直接編集できます</small>
+    </div>
+    <div class="toolbar-actions">
+      <button id="saveLocal" class="btn-save-primary" title="スプレッドシートへの書き戻し(POST) & ブラウザ保存">💾 保存</button>
+      <button id="exportJson" title="現在の全カフェ設定をJSON形式で書き出し">📥 JSON出力</button>
+      <button id="exportTsv" title="スプレッドシートの1行に貼り付けられる形式でコピー">📋 スプレッドシート用コピー</button>
+      <button id="resetLocal" class="btn-danger" title="初期サンプルデータにリセット">🔄 初期化</button>
+      <button class="toolbar-close" id="closeEditor" aria-label="編集モードを終了">終了 ×</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       画像差し替えダイアログ (ローカル写真選択 & URL入力)
+       ======================================================================== -->
+  <dialog id="imageDialog" class="image-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="閉じる">×</button></form>
+    <span class="section-kicker">PHOTO SETTING</span>
+    <h3>写真を変更する</h3>
+    <p style="font-size:11px; color:#859188; margin-top:0;">パソコン・スマホ内の写真を選択するか、画像URLを直接入力してください。</p>
+
+    <div class="image-preview-box">
+      <img id="imageDialogPreview" src="" alt="プレビュー">
+    </div>
+
+    <!-- ローカルファイル選択 -->
+    <div class="file-drop-zone" onclick="document.getElementById('imageFileInput').click()">
+      <i class="fa-solid fa-cloud-arrow-up" style="font-size:22px; color:var(--green);"></i>
+      <b>パソコン・スマホから写真を選択</b>
+      <small>JPG, PNG, GIF, WebP形式に対応</small>
+    </div>
+    <input type="file" id="imageFileInput" accept="image/*" style="display:none;" onchange="handleLocalFileSelect(event)">
+
+    <!-- URL入力 -->
+    <div style="margin-top:14px;">
+      <label style="font-size:10px; font-weight:700;">または 画像URLを直接入力
+        <input type="url" id="imageDialogUrl" placeholder="https://images.unsplash.com/..." oninput="updateImageDialogPreview(this.value)">
+      </label>
+    </div>
+
+    <div class="dialog-actions">
+      <button class="button button-primary submit-button" type="button" onclick="confirmImageDialogChange()">この写真に変更する ↗</button>
+    </div>
+  </dialog>
+
+  <!-- ========================================================================
+       参加相談ダイアログ (mailto連携)
+       ======================================================================== -->
+  <dialog id="applyDialog" class="apply-dialog">
+    <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="閉じる">×</button></form>
+    <span class="section-kicker">CONTACT FORM</span>
+    <h2>参加について相談する</h2>
+    <p>以下の内容を入力してください。メール作成ボタンを押すと、お使いのメールアプリ（mailto:）に内容が自動入力された状態で起動します。</p>
+    
+    <form id="applyForm">
+      <div style="font-size:10px; background:#f0f5ee; padding:7px 12px; border-radius:8px; margin-bottom:12px; color:#547761;">
+        <i class="fa-regular fa-envelope"></i> 担当窓口: <strong id="applyTargetEmail">info@example.com</strong>
+      </div>
+      <label>お名前 <span style="color:#d9534f;">*</span>
+        <input name="name" id="applyName" required placeholder="例：千葉 花子">
+      </label>
+      <label>ご連絡先（メールアドレスまたは電話番号） <span style="color:#d9534f;">*</span>
+        <input name="contact" id="applyContact" required placeholder="例：hello@example.com / 090-XXXX-XXXX">
+      </label>
+      <label>お子様のお名前・学年
+        <input name="childInfo" id="applyChild" placeholder="例：千葉 太郎（小3）、千葉 次郎（年長）">
+      </label>
+      <label>ご相談内容
+        <select name="subject" id="applySubject">
+          <option>参加・見学について</option>
+          <option>アレルギー・配慮事項のご相談</option>
+          <option>開催日時や空き状況について</option>
+          <option>その他</option>
+        </select>
+      </label>
+      <label>メッセージ・ご質問など
+        <textarea name="message" id="applyMessage" rows="3" placeholder="お気軽にご記入ください"></textarea>
+      </label>
+
+      <div class="dialog-actions">
+        <button class="button button-primary submit-button" type="submit">メールソフトで送信 (mailto:) ↗</button>
+        <button class="button secondary-button" type="button" onclick="submitDemoDirect()">Webで完了（デモ受付）</button>
+      </div>
+      <small class="form-disclaimer">※メールソフト送信を選ぶと、お使いのメーラー（GmailやOutlook等）が直接立ち上がります。</small>
+    </form>
+  </dialog>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- スクリプト読み込み -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
