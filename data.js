@@ -6,7 +6,7 @@
  */
 
 // Google Apps Script (GAS) Web API のURL（設定するとスプレッドシートと双方向同期されます）
-const gasApiUrl = "const gasApiUrl = "https://script.google.com/macros/s/AKfycbz67-5m_Ba5Tl2-_sGEqr7fuRfh3IKEOPhfZVmWX2WQxRUT9FL1qpTRadj7BfGNGKa-xQ/exec";";
+const gasApiUrl = "https://script.google.com/macros/s/AKfycbz67-5m_Ba5Tl2-_sGEqr7fuRfh3IKEOPhfZVmWX2WQxRUT9FL1qpTRadj7BfGNGKa-xQ/exec";";
 
 // GAS側で Script Properties の WRITE_TOKEN を設定した場合に同じ値を指定（公開サイトでは秘密情報として扱えません）。
 const GAS_WRITE_TOKEN = "";
