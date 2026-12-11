@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>パンフレット作成アプリ｜どこでもこどもカフェ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Yomogi&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --bg: #f6f3ec;
+      --panel: #ffffff;
+      --ink: #332c26;
+      --muted: #6e645b;
+      --accent: #e8834b;
+      --accent-dark: #c96832;
+      --green: #6b9e78;
+      --yellow: #fff3b8;
+      --border: #e3d9c8;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    /* ===== 上部ヘッダー（高齢者でも迷わない大きめボタン） ===== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: #fffdf8;
+      border-bottom: 2px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+    .app-title small {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .view-switcher {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.98rem;
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: .15s;
+    }
+    .btn:hover { background: #fbf7ef; }
+    .btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-size: 1.05rem;
+      padding: 10px 22px;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green);
+    }
+    .btn-green:hover { filter: brightness(0.95); }
+
+    /* ===== メインレイアウト ===== */
+    .workspace {
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 20px;
+      max-width: 1620px;
+      margin: 0 auto;
+      padding: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* ===== 左：ステップ式操作パネル ===== */
+    .control-panel {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(51, 44, 38, 0.06);
+    }
+    .step-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 2px solid var(--border);
+      background: #faf6ee;
+    }
+    .step-tab {
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      padding: 12px 6px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .step-tab:last-child { border-right: none; }
+    .step-tab .num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #e5dccd;
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 0.85rem;
+    }
+    .step-tab.active {
+      background: #fff;
+      color: var(--accent-dark);
+    }
+    .step-tab.active .num {
+      background: var(--accent);
+      color: #fff;
+    }
+    .step-body {
+      padding: 18px;
+      max-height: calc(100vh - 200px);
+      overflow-y: auto;
+    }
+    .step-pane { display: none; }
+    .step-pane.active { display: block; }
+    .step-nav {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-top: 2px solid var(--border);
+      background: #faf6ee;
+    }
+
+    .field-group {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .field-group:last-child { border-bottom: none; margin-bottom: 0; }
+    .field-label {
+      display: block;
+      font-weight: 900;
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+    }
+    .help-text {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: 4px 0 10px;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 1rem;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 92px; resize: vertical; }
+
+    /* 大きな選択カード */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .choice-card {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+    .choice-card small {
+      display: block;
+      font-weight: 500;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .choice-card.active {
+      border-color: var(--accent);
+      background: #fff4ec;
+      color: var(--accent-dark);
+    }
+
+    /* 文章テンプレートチップ */
+    .template-cat {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--green);
+      margin: 10px 0 6px;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      border: 2px solid #dce6dd;
+      background: #f5faf6;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+    }
+    .chip.selected {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    /* スタンプパレット */
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .sticker-btn {
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 8px 4px;
+      cursor: pointer;
+      font-size: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .sticker-btn span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .sticker-btn.active {
+      border-color: var(--accent);
+      background: #fff4ec;
+    }
+
+    .safe-banner {
+      background: #eef7f0;
+      border: 1px solid #c6e0cc;
+      color: #2c5b38;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    /* ===== 右：A4横パンフレットプレビュー ===== */
+    .preview-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .sheet-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      padding-bottom: 16px;
+    }
+    .sheet-caption {
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: -14px;
+    }
+
+    /* A4横比率 (297mm × 210mm) */
+    .pamphlet-sheet {
+      width: 1040px;
+      height: 735px;
+      background: #fff;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.14);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    /* 三つ折りガイド線（画面プレビューのみ表示） */
+    .fold-guide {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 2px dashed rgba(180, 140, 100, 0.45);
+      pointer-events: none;
+      z-index: 50;
+    }
+    .fold-guide.g1 { left: 33.333%; }
+    .fold-guide.g2 { left: 66.666%; }
+
+    /* ===== おもて面（原画ベース） ===== */
+    .front-sheet {
+      background: #fdf9f0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .front-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+    .front-fallback {
+      position: relative;
+      z-index: 0;
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      height: 100%;
+      font-family: "Yomogi", cursive;
+      background:
+        radial-gradient(circle at 20% 20%, #fff7d6 0 18%, transparent 19%),
+        radial-gradient(circle at 82% 78%, #e4f3e5 0 20%, transparent 21%),
+        #fdfaf2;
+    }
+    .front-col {
+      padding: 36px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .front-qr-overlay {
+      position: absolute;
+      left: 118px;
+      bottom: 58px;
+      z-index: 10;
+      background: rgba(255,255,255,0.92);
+      padding: 6px;
+      border-radius: 10px;
+      border: 2px dashed #8c7b6b;
+      text-align: center;
+    }
+    .front-qr-overlay span {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    /* ===== うら面（3デザインUIテーマ対応） ===== */
+    .back-sheet {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 20px 18px;
+      gap: 16px;
+      background: #fffdf7;
+      font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+    }
+    /* テーマ1：クレヨン手書き（添付イメージ忠実） */
+    .back-sheet.theme-crayon {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255,239,179,0.55) 0 90px, transparent 91px),
+        radial-gradient(circle at 90% 88%, rgba(203,232,205,0.55) 0 110px, transparent 111px),
+        #fffdf6;
+      font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+    }
+    /* テーマ2：ほっこり水彩カフェ */
+    .back-sheet.theme-watercolor {
+      background: linear-gradient(135deg, #fdf6ee 0%, #f5f9f2 50%, #fef4ef 100%);
+      font-family: "Zen Maru Gothic", sans-serif;
+    }
+    .back-sheet.theme-watercolor .desc-box {
+      background: #fff;
+      border: 2.5px solid #e7b9aa;
+      box-shadow: 4px 4px 0 #f4dcd4;
+    }
+    .back-sheet.theme-watercolor .photo-frame {
+      border-color: #e89b74;
+      border-radius: 26px;
+    }
+    /* テーマ3：くっきり大きめ文字（見やすさ重視） */
+    .back-sheet.theme-clear {
+      background: #ffffff;
+      font-family: "Zen Maru Gothic", sans-serif;
+    }
+    .back-sheet.theme-clear .cafe-name { font-size: 25px; }
+    .back-sheet.theme-clear .cafe-meta { font-size: 13px; line-height: 1.5; }
+    .back-sheet.theme-clear .desc-box {
+      background: #fff9db;
+      border: 2.5px solid #444;
+      font-size: 13.5px;
+    }
+
+    /* パネル内パーツ */
+    .panel-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      height: 100%;
+      min-width: 0;
+    }
+    .photo-frame {
+      width: 210px;
+      height: 148px;
+      margin: 0 auto;
+      border-radius: 52% 48% 46% 54% / 44% 52% 48% 56%;
+      border: 5px solid #7eb387;
+      overflow: hidden;
+      background: #eef3ea;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      flex-shrink: 0;
+    }
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .cafe-name {
+      margin: 2px 0 0;
+      font-size: 23px;
+      font-weight: 900;
+      text-align: center;
+      color: #2e261f;
+      line-height: 1.2;
+    }
+    .cafe-tagline {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #b85e2a;
+      margin: 0;
+    }
+    .cafe-meta {
+      background: rgba(255,255,255,0.85);
+      border: 2px dashed #b9c9b2;
+      border-radius: 14px;
+      padding: 8px 11px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .cafe-meta div { margin-bottom: 3px; }
+    .cafe-meta div:last-child { margin-bottom: 0; }
+    .cafe-meta strong { color: #3c6e47; }
+
+    .desc-box {
+      background: #fff5bf;
+      border: 2.5px solid #e6c75c;
+      border-radius: 18px 22px 16px 20px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      flex: 1;
+      position: relative;
+      white-space: pre-wrap;
+    }
+    .qr-footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #fff;
+      border: 2px solid #e4dccd;
+      border-radius: 14px;
+      padding: 7px 10px;
+      margin-top: auto;
+    }
+    .qr-box {
+      width: 68px;
+      height: 68px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .qr-box img, .qr-box canvas {
+      width: 68px !important;
+      height: 68px !important;
+    }
+    .qr-text {
+      font-size: 11.5px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+    .qr-text b {
+      display: block;
+      color: #c96832;
+      font-size: 12.5px;
+    }
+
+    /* 手書き風マップ枠 */
+    .map-card {
+      background: #fff;
+      border: 4px solid #7eb387;
+      border-radius: 22px 18px 24px 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 4px 5px 0 rgba(126,179,135,0.28);
+    }
+    .map-title {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #3c6e47;
+      margin: 0;
+    }
+    .map-viewport {
+      width: 100%;
+      height: 295px;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      border: 2px dashed #9fc0a4;
+      background: #f2f5ea;
+    }
+    /* 地図を温かみのある手書き水彩風に寄せるフィルタ */
+    .handdrawn-map {
+      width: 100%;
+      height: 100%;
+      filter: sepia(28%) saturate(92%) contrast(94%) hue-rotate(-8deg);
+    }
+    .map-upload-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: sepia(22%) saturate(95%) contrast(96%);
+    }
+    .map-sticker-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 450;
+    }
+    .map-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(255,253,245,0.92);
+      border: 2px solid #5c8c66;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 900;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+      white-space: nowrap;
+    }
+
+    .center-note-box {
+      background: #eef7ee;
+      border: 2.5px dashed #7eb387;
+      border-radius: 18px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .center-note-box h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: #356640;
+    }
+    .sticker-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      font-size: 26px;
+      margin-top: 6px;
+    }
+
+    /* 印刷ガイドモーダル */
+    dialog {
+      border: none;
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 520px;
+      width: 92%;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.25);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.45); }
+
+    /* ===== 印刷用スタイル（A4横・両面印刷対応） ===== */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+    @media print {
+      body { background: #fff; }
+      .app-header, .control-panel, .sheet-caption, .fold-guide { display: none !important; }
+      .workspace { display: block; padding: 0; margin: 0; max-width: none; }
+      .preview-area, .sheet-wrapper { display: block; padding: 0; gap: 0; overflow: visible; }
+      .pamphlet-sheet {
+        display: grid !important;
+        width: 297mm !important;
+        height: 210mm !important;
+        box-shadow: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .pamphlet-sheet:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="app-title">
+      <span style="font-size:1.6rem;">🎨</span>
+      <div>
+        どこでもこどもカフェ パンフレット作成
+        <small>選ぶだけで、手書き風の三つ折りパンフレットが作れます</small>
+      </div>
+    </div>
+
+    <div class="view-switcher">
+      <button type="button" class="btn active" data-view="both">おもて＋うら</button>
+      <button type="button" class="btn" data-view="front">おもて面だけ</button>
+      <button type="button" class="btn" data-view="back">うら面だけ</button>
+      <button type="button" class="btn btn-primary" id="openPrintBtn">🖨️ 印刷・PDF保存</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左：操作パネル（全4ステップ） -->
+    <section class="control-panel">
+      <div class="step-tabs" role="tablist">
+        <button type="button" class="step-tab active" data-step="1"><span class="num">1</span>カフェ選択</button>
+        <button type="button" class="step-tab" data-step="2"><span class="num">2</span>文章づくり</button>
+        <button type="button" class="step-tab" data-step="3"><span class="num">3</span>地図・写真</button>
+        <button type="button" class="step-tab" data-step="4"><span class="num">4</span>見た目・表面</button>
+      </div>
+
+      <div class="step-body">
+        <div class="safe-banner">
+          安心メモ：ここで文字を変えても、ホームページの元データは消えません。
+        </div>
+
+        <!-- STEP 1: カフェ数と対象カフェ選択 -->
+        <div class="step-pane active" data-pane="1">
+          <div class="field-group">
+            <label class="field-label">① うら面に載せるカフェの数</label>
+            <div class="choice-grid" id="layoutChoices">
+              <button type="button" class="choice-card" data-layout="1">1カフェ<small>大きく紹介</small></button>
+              <button type="button" class="choice-card active" data-layout="2">2カフェ<small>標準＋地図</small></button>
+              <button type="button" class="choice-card" data-layout="3">3カフェ<small>学区まとめ</small></button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="cafeSlot0">② 1つ目のカフェ（左側）</label>
+            <select id="cafeSlot0"></select>
+          </div>
+
+          <div class="field-group" id="slot1Group">
+            <label class="field-label" for="cafeSlot1">③ 2つ目のカフェ（右側）</label>
+            <select id="cafeSlot1"></select>
+          </div>
+
+          <div class="field-group" id="slot2Group" style="display:none;">
+            <label class="field-label" for="cafeSlot2">④ 3つ目のカフェ（中央）</label>
+            <select id="cafeSlot2"></select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="districtTitle">⑤ 学区・エリアの見出し</label>
+            <input type="text" id="districtTitle" value="学区ごとのマップ" placeholder="例：松ヶ丘エリアのマップ">
+          </div>
+        </div>
+
+        <!-- STEP 2: 説明文テンプレートの組み合わせ -->
+        <div class="step-pane" data-pane="2">
+          <div class="field-group">
+            <label class="field-label">編集するカフェを選ぶ</label>
+            <div class="choice-grid" id="editTargetTabs"></div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">文章パーツをタップして組み合わせる</label>
+            <p class="help-text">押した文章が下の枠に自動でつながります。もう一度押すと外れます。</p>
+            <div id="templateContainer"></div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="customDesc">できあがった紹介文（直接書き直しもOK）</label>
+            <textarea id="customDesc"></textarea>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="customTagline">キャッチコピー</label>
+            <input type="text" id="customTagline">
+          </div>
+        </div>
+
+        <!-- STEP 3: 地図と写真 -->
+        <div class="step-pane" data-pane="3">
+          <div class="field-group">
+            <label class="field-label">① マップの作り方</label>
+            <div class="choice-grid" style="grid-template-columns:1fr 1fr;" id="mapModeChoices">
+              <button type="button" class="choice-card active" data-mapmode="auto">住所から自動<small>手書き風地図</small></button>
+              <button type="button" class="choice-card" data-mapmode="image">地図画像を貼る<small>Googleマップ等</small></button>
+            </div>
+          </div>
+
+          <div class="field-group" id="autoMapControls">
+            <label class="field-label" for="mapSearchInput">地図の中心にする住所・場所</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="mapSearchInput" placeholder="例：千葉市中央区仁戸名町543-5">
+              <button type="button" class="btn btn-green" id="searchMapBtn" style="white-space:nowrap;">探す</button>
+            </div>
+            <p class="help-text">地図は指やマウスで動かしたり、＋/−で拡大縮小できます。</p>
+          </div>
+
+          <div class="field-group" id="imageMapControls" style="display:none;">
+            <label class="field-label">Googleマップのスクショや手書き地図を選ぶ</label>
+            <input type="file" id="mapFileInput" accept="image/*">
+            <p class="help-text">読み込んだ画像は自動で温かみのある手書き風の色味に調整されます。</p>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">② 写真を自分のスマホ・PCから差し替える</label>
+            <p class="help-text">今選んでいるカフェ（ステップ2で選択中）の丸写真を変更できます。</p>
+            <input type="file" id="cafePhotoInput" accept="image/*">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="centerMemo">③ 中央下のひとこと案内</label>
+            <textarea id="centerMemo">どの「どこでもこどもカフェ」でも遊べます。はじめてのお友だちも、保護者の方も、まずは気軽にのぞいてみてくださいね！</textarea>
+          </div>
+        </div>
+
+        <!-- STEP 4: デザインUI選択・スタンプ・表面原画 -->
+        <div class="step-pane" data-pane="4">
+          <div class="field-group">
+            <label class="field-label">① うら面のデザイン（3つのUIから選ぶ）</label>
+            <div class="choice-grid" id="themeChoices">
+              <button type="button" class="choice-card active" data-theme="theme-crayon">クレヨン手書き<small>あたたかい標準</small></button>
+              <button type="button" class="choice-card" data-theme="theme-watercolor">水彩カフェ<small>やさしい雰囲気</small></button>
+              <button type="button" class="choice-card" data-theme="theme-clear">大きめ文字<small>くっきり見やすい</small></button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">② 手書き風ワンポイントスタンプ</label>
+            <p class="help-text">中央の案内枠に添えるイラストを選べます（複数OK）。</p>
+            <div class="sticker-grid" id="stickerPalette">
+              <button type="button" class="sticker-btn active" data-sticker="☕">☕<span>カフェ</span></button>
+              <button type="button" class="sticker-btn active" data-sticker="🎨">🎨<span>工作</span></button>
+              <button type="button" class="sticker-btn active" data-sticker="🧸">🧸<span>あそび</span></button>
+              <button type="button" class="sticker-btn" data-sticker="📚">📚<span>絵本</span></button>
+              <button type="button" class="sticker-btn" data-sticker="🏫">🏫<span>学校</span></button>
+              <button type="button" class="sticker-btn" data-sticker="🍪">🍪<span>おやつ</span></button>
+              <button type="button" class="sticker-btn" data-sticker="🌱">🌱<span>地域</span></button>
+              <button type="button" class="sticker-btn" data-sticker="😊">😊<span>えがお</span></button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">③ おもて面の手書き原画（差し替え確認）</label>
+            <p class="help-text">通常は GitHub の <code>assets/front.png</code> を自動で読み込みます。手元の画像で試す場合はここから選べます。</p>
+            <input type="file" id="frontFileInput" accept="image/*">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="baseSiteUrl">④ QRコードの飛び先ホームページURL</label>
+            <input type="text" id="baseSiteUrl">
+            <p class="help-text">このURLの後ろに各カフェのIDが付いたQRコードが自動発行されます。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-nav">
+        <button type="button" class="btn" id="prevStepBtn">← もどる</button>
+        <button type="button" class="btn btn-primary" id="nextStepBtn">つぎへ →</button>
+      </div>
+    </section>
+
+    <!-- 右：パンフレット実寸プレビュー -->
+    <section class="preview-area">
+      <div class="sheet-wrapper">
+        <div class="sheet-caption" id="frontCaption">【おもて面】三つ折り表紙・ご利用案内（点線が折り目です）</div>
+        <div class="pamphlet-sheet front-sheet" id="frontSheet">
+          <div class="fold-guide g1"></div>
+          <div class="fold-guide g2"></div>
+          <img id="frontBgImg" class="front-bg-img" src="assets/front.png" alt="パンフレットおもて面"
+               onerror="this.style.display='none';">
+          <div class="front-fallback">
+            <div class="front-col">
+              <div>
+                <h3 style="margin:0 0 12px; font-size:18px;">ご利用になる子供、若者の<br>みなさん・保護者の皆様へ</h3>
+                <p style="font-size:13px; text-align:left;">・ご利用者は、高校生までのこどもとします。<br>・利用者には氏名、学年、緊急連絡先を確認させていただきます。<br>・どのどこでもカフェでも遊べます。</p>
+              </div>
+              <div style="text-align:left; font-size:13px;">
+                <strong>支援をしたいあなたは...</strong><br>
+                市のHPから詳細を知れます。
+              </div>
+            </div>
+            <div class="front-col" style="justify-content:center;">
+              <h2 style="font-size:22px; margin:0 0 16px;">どこでもこどもカフェ...?</h2>
+              <div style="font-size:52px;">🧑‍🤝‍🧑</div>
+              <p style="font-size:16px; font-weight:700;">とってもたよりになる大人!!<br>♡大丈夫!! みんなのことちゃんと見守ってるよ!</p>
+            </div>
+            <div class="front-col" style="justify-content:center;">
+              <div style="font-size:64px;">🏡☕</div>
+              <h1 style="font-size:36px; margin:12px 0;">どこでも<br>こどもカフェ</h1>
+              <p style="font-size:12px; color:#777;">※ <code>assets/front.png</code> を配置すると<br>あなたの手書き原画がここに表示されます</p>
+            </div>
+          </div>
+          <div class="front-qr-overlay">
+            <div id="cityQrBox"></div>
+            <span>千葉市HP</span>
+          </div>
+        </div>
+
+        <div class="sheet-caption" id="backCaption">【うら面】各カフェ紹介・学区マップ（点線が折り目です）</div>
+        <div class="pamphlet-sheet back-sheet theme-crayon" id="backSheet">
+          <div class="fold-guide g1"></div>
+          <div class="fold-guide g2"></div>
+          <!-- JSで1〜3カフェ版を描画 -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="printDialog">
+    <h3 style="margin-top:0;">🖨️ 印刷・PDF保存のかんたん手順</h3>
+    <ol style="padding-left:20px; line-height:1.8;">
+      <li>下の「印刷画面をひらく」ボタンを押します。</li>
+      <li>用紙の向きが <strong>「横（ランドスケープ）」</strong>、サイズ <strong>「A4」</strong> になっているか確認します。</li>
+      <li>「背景のグラフィック」にチェックを入れます。</li>
+      <li>そのまま両面印刷（<strong>短辺とじ</strong>）するか、「PDFに保存」を選んでください。</li>
+    </ol>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+      <button type="button" class="btn" id="closePrintBtn">とじる</button>
+      <button type="button" class="btn btn-primary" id="execPrintBtn">印刷画面をひらく</button>
+    </div>
+  </dialog>
+
+  <script src="data.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const TEMPLATES = [
+        {
+          category: "① どんな場所？（導入）",
+          items: [
+            "学校でも家庭でもない、ほっとひと息つける地域の居場所です。",
+            "だれでも気軽にふらっと立ち寄れる、あたたかいカフェです。",
+            "子どもから大人まで、ちがう世代が自然につながれるまちのリビングです。",
+            "はじめて来る子も、ひとりでの参加も大歓迎の安心スペースです。",
+            "放課後や休日に、自分のペースでのんびり過ごせるみんなの広場です。",
+            "地域の見守りスタッフが笑顔でお迎えする、小さな秘密基地のような場所です。"
+          ]
+        },
+        {
+          category: "② 何ができる？（過ごし方）",
+          items: [
+            "ボードゲームや絵本、季節の工作など、好きな遊びを自由に選べます。",
+            "宿題をしたり、おやつを食べながらおしゃべりしたりして過ごせます。",
+            "何もしないでぼーっと休憩するだけでも大丈夫です。",
+            "工作やお絵描き、外遊びなど「やってみたい！」を応援します。",
+            "お友だちづくりや、学校のこと・日常のことを話せる時間があります。",
+            "温かい飲み物やおやつを用意して待っています。"
+          ]
+        },
+        {
+          category: "③ 安心・参加メッセージ（結び）",
+          items: [
+            "予約はいりません。当日そのまま遊びにきてくださいね。",
+            "見学だけでも大歓迎！保護者の方もぜひお茶を飲みにいらしてください。",
+            "参加は無料です。まずは一度、カフェの雰囲気をのぞいてみませんか？",
+            "困ったことや相談したいことがあれば、いつでもスタッフに声をかけてね。",
+            "アレルギーや配慮が必要なことも、お気軽にご相談ください。",
+            "「おかえり」の気持ちで、みんなが来るのを楽しみに待っています。"
+          ]
+        }
+      ];
+
+      const state = {
+        cafes: Array.isArray(typeof CAFE_DATABASE !== "undefined" ? CAFE_DATABASE : null)
+          ? JSON.parse(JSON.stringify(CAFE_DATABASE))
+          : [],
+        layout: 2,
+        slotIds: [],
+        editSlot: 0,
+        theme: "theme-crayon",
+        step: 1,
+        view: "both",
+        districtTitle: "学区ごとのマップ",
+        centerMemo: "どの「どこでもこどもカフェ」でも遊べます。はじめてのお友だちも、保護者の方も、まずは気軽にのぞいてみてくださいね！",
+        stickers: ["☕", "🎨", "🧸"],
+        mapMode: "auto",
+        mapImageUrl: "",
+        mapCenter: [35.6073, 140.1063],
+        mapZoom: 14,
+        baseSiteUrl: location.href.replace(/pamphlet\.html.*$/i, "index.html"),
+        overrides: {},
+        selectedChips: {}
+      };
+
+      let leafletMap = null;
+      let leafletMarker = null;
+
+      const $ = (s) => document.querySelector(s);
+      const $$ = (s) => [...document.querySelectorAll(s)];
+
+      function esc(str) {
+        return String(str || "").replace(/[&<>"']/g, m => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function getCafe(id) {
+        const base = state.cafes.find(c => c.id === id) || state.cafes[0] || {};
+        const ov = state.overrides[base.id] || {};
+        return { ...base, ...ov };
+      }
+
+      async function loadFromGas() {
+        const url = (typeof gasApiUrl !== "undefined" && gasApiUrl) ? gasApiUrl : "";
+        if (!url) return;
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) return;
+          const payload = await res.json();
+          const rows = Array.isArray(payload) ? payload : (payload.cafes || []);
+          if (Array.isArray(rows) && rows.length) {
+            state.cafes = rows.map(r => (typeof r === "string" ? JSON.parse(r) : r));
+          }
+        } catch (e) {
+          console.warn("GAS取得をスキップしてdata.jsを使用します", e);
+        }
+      }
+
+      function initSlots() {
+        const reqCafe = new URLSearchParams(location.search).get("cafe");
+        const ids = state.cafes.map(c => c.id);
+        const first = (reqCafe && ids.includes(reqCafe)) ? reqCafe : (ids[0] || "");
+        const second = ids.find(id => id !== first) || first;
+        const third = ids.find(id => id !== first && id !== second) || second;
+        state.slotIds = [first, second, third];
+
+        [0, 1, 2].forEach(i => {
+          const sel = $(`#cafeSlot${i}`);
+          sel.innerHTML = state.cafes.map(c =>
+            `<option value="${esc(c.id)}">${esc(c.name)}（${esc(c.district || c.ward || "千葉市")}）</option>`
+          ).join("");
+          sel.value = state.slotIds[i];
+        });
+
+        const firstCafe = getCafe(first);
+        if (firstCafe.address) {
+          $("#mapSearchInput").value = firstCafe.address;
+          geocodeAddress(firstCafe.address, firstCafe.name);
+        }
+      }
+
+      function renderEditTargetTabs() {
+        const wrap = $("#editTargetTabs");
+        const count = state.layout;
+        if (state.editSlot >= count) state.editSlot = 0;
+        wrap.style.gridTemplateColumns = `repeat(${count}, 1fr)`;
+        wrap.innerHTML = Array.from({ length: count }, (_, i) => {
+          const c = getCafe(state.slotIds[i]);
+          return `<button type="button" class="choice-card ${state.editSlot === i ? "active" : ""}" data-editslot="${i}">
+            ${i + 1}つめ<small>${esc(c.name || "カフェ")}</small>
+          </button>`;
+        }).join("");
+        wrap.querySelectorAll("[data-editslot]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.editSlot = Number(btn.dataset.editslot);
+            renderEditTargetTabs();
+            syncStep2Fields();
+          });
+        });
+      }
+
+      function renderTemplates() {
+        const box = $("#templateContainer");
+        const cafeId = state.slotIds[state.editSlot];
+        const chosen = state.selectedChips[cafeId] || [];
+        box.innerHTML = TEMPLATES.map((group, gi) => `
+          <div class="template-cat">${esc(group.category)}</div>
+          <div class="chip-list">
+            ${group.items.map((text, ti) => {
+              const key = `${gi}-${ti}`;
+              const isSel = chosen.includes(key);
+              return `<button type="button" class="chip ${isSel ? "selected" : ""}" data-chip="${key}">${esc(text)}</button>`;
+            }).join("")}
+          </div>
+        `).join("");
+
+        box.querySelectorAll(".chip").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const key = btn.dataset.chip;
+            const id = state.slotIds[state.editSlot];
+            const list = state.selectedChips[id] ? [...state.selectedChips[id]] : [];
+            const idx = list.indexOf(key);
+            if (idx >= 0) list.splice(idx, 1);
+            else list.push(key);
+            list.sort();
+            state.selectedChips[id] = list;
+
+            const combined = list.map(k => {
+              const [g, t] = k.split("-").map(Number);
+              return TEMPLATES[g].items[t];
+            }).join("\n");
+
+            state.overrides[id] = { ...(state.overrides[id] || {}), intro: combined || getCafe(id).intro };
+            renderTemplates();
+            syncStep2Fields();
+            renderBackSheet();
+          });
+        });
+      }
+
+      function syncStep2Fields() {
+        const c = getCafe(state.slotIds[state.editSlot]);
+        $("#customDesc").value = c.intro || "";
+        $("#customTagline").value = (c.tagline || "").replace(/\\n/g, " ");
+        renderTemplates();
+      }
+
+      function makeCafeCardHtml(c, qrDomId, compact = false) {
+        const photo = c.hero1 || "https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&fit=crop&w=800&q=80";
+        return `
+          <div class="panel-col">
+            <div class="photo-frame" style="${compact ? "width:175px; height:120px;" : ""}">
+              <img src="${esc(photo)}" alt="${esc(c.name)}">
+            </div>
+            <h2 class="cafe-name">${esc(c.name || "カフェ名")}</h2>
+            <p class="cafe-tagline">${esc((c.tagline || "").replace(/\\n|\n/g, " "))}</p>
+            <div class="cafe-meta">
+              <div><strong>日時：</strong>${esc(c.schedule || "確認中")}</div>
+              <div><strong>場所：</strong>${esc(c.address || "千葉市内")}</div>
+              <div><strong>料金：</strong>${esc(c.price || "無料")}</div>
+            </div>
+            <div class="desc-box">${esc(c.intro || "地域の子どもたちが安心して過ごせる居場所です。")}</div>
+            <div class="qr-footer">
+              <div class="qr-box" id="${qrDomId}"></div>
+              <div class="qr-text">
+                <b>詳細はこちらから！</b>
+                最新のお知らせ・写真・<br>参加案内が見られます
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function makeMapColumnHtml(tall = false) {
+        return `
+          <div class="panel-col">
+            <div class="map-card">
+              <h3 class="map-title">${esc(state.districtTitle)}</h3>
+              <div class="map-viewport" style="${tall ? "height:380px;" : ""}" id="mapViewport">
+                ${state.mapMode === "image" && state.mapImageUrl
+                  ? `<img class="map-upload-img" src="${esc(state.mapImageUrl)}" alt="手書き地図">`
+                  : `<div id="leafletContainer" class="handdrawn-map"></div>`}
+                <div class="map-sticker-layer">
+                  <div class="map-badge" style="left:50%; top:16%;">📍 ${esc(getCafe(state.slotIds[0]).name || "カフェ")} エリア</div>
+                </div>
+              </div>
+            </div>
+            <div class="center-note-box">
+              <div>
+                <h4>みんなの居場所へようこそ</h4>
+                <div style="white-space:pre-wrap;">${esc(state.centerMemo)}</div>
+              </div>
+              <div class="sticker-row">${state.stickers.map(s => `<span>${s}</span>`).join("")}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderBackSheet() {
+        const sheet = $("#backSheet");
+        sheet.className = `pamphlet-sheet back-sheet ${state.theme}`;
+        const guides = '<div class="fold-guide g1"></div><div class="fold-guide g2"></div>';
+        const c0 = getCafe(state.slotIds[0]);
+        const c1 = getCafe(state.slotIds[1]);
+        const c2 = getCafe(state.slotIds[2]);
+
+        const qrTargets = [];
+
+        if (state.layout === 1) {
+          // 1カフェゆったり版：左＝写真＆基本情報 / 中央＝マップ / 右＝紹介文＆主催者＆QR
+          sheet.innerHTML = guides + `
+            <div class="panel-col">
+              <div class="photo-frame" style="width:240px; height:175px;">
+                <img src="${esc(c0.hero1 || "")}" alt="${esc(c0.name)}">
+              </div>
+              <h2 class="cafe-name" style="font-size:27px;">${esc(c0.name)}</h2>
+              <p class="cafe-tagline" style="font-size:15px;">${esc((c0.tagline || "").replace(/\\n|\n/g, " "))}</p>
+              <div class="cafe-meta" style="font-size:13.5px; flex:1;">
+                <div><strong>対象エリア：</strong>${esc(c0.district || c0.ward || "千葉市")}</div>
+                <div><strong>開催日時：</strong>${esc(c0.schedule)}</div>
+                <div><strong>場所：</strong>${esc(c0.address)}</div>
+                <div><strong>料金：</strong>${esc(c0.price || "無料")}</div>
+                <div><strong>定員：</strong>${esc(c0.capacity || "約20名")}</div>
+                <div><strong>対象：</strong>${esc(c0.ageTarget || "高校生までのこども")}</div>
+              </div>
+            </div>
+            ${makeMapColumnHtml(true)}
+            <div class="panel-col">
+              <div class="desc-box" style="font-size:14px;">${esc(c0.intro)}</div>
+              <div class="cafe-meta" style="background:#fffaf0;">
+                <div><strong>スタッフからのメッセージ（${esc(c0.hostName || "運営スタッフ")}）</strong></div>
+                <div>${esc(c0.hostMessage || "いつでもふらっと遊びに来てくださいね。")}</div>
+              </div>
+              <div class="qr-footer">
+                <div class="qr-box" id="qr_slot_0"></div>
+                <div class="qr-text">
+                  <b>${esc(c0.name)} のHPへ</b>
+                  最新のお知らせ・写真・<br>参加相談はこちらから！
+                </div>
+              </div>
+            </div>
+          `;
+          qrTargets.push({ domId: "qr_slot_0", cafeId: c0.id });
+        } else if (state.layout === 2) {
+          // 2カフェ標準版（添付レイアウト忠実再現：左カフェ1・中央マップ・右カフェ2）
+          sheet.innerHTML = guides
+            + makeCafeCardHtml(c0, "qr_slot_0")
+            + makeMapColumnHtml(false)
+            + makeCafeCardHtml(c1, "qr_slot_1");
+          qrTargets.push({ domId: "qr_slot_0", cafeId: c0.id });
+          qrTargets.push({ domId: "qr_slot_1", cafeId: c1.id });
+        } else {
+          // 3カフェ学区まとめ版
+          sheet.innerHTML = guides
+            + makeCafeCardHtml(c0, "qr_slot_0", true)
+            + makeCafeCardHtml(c2, "qr_slot_2", true)
+            + makeCafeCardHtml(c1, "qr_slot_1", true);
+          qrTargets.push({ domId: "qr_slot_0", cafeId: c0.id });
+          qrTargets.push({ domId: "qr_slot_2", cafeId: c2.id });
+          qrTargets.push({ domId: "qr_slot_1", cafeId: c1.id });
+        }
+
+        // QRコード生成
+        qrTargets.forEach(({ domId, cafeId }) => {
+          const el = document.getElementById(domId);
+          if (!el || typeof QRCode === "undefined") return;
+          el.innerHTML = "";
+          const targetUrl = `${state.baseSiteUrl}?cafe=${encodeURIComponent(cafeId)}`;
+          new QRCode(el, { text: targetUrl, width: 68, height: 68, correctLevel: QRCode.CorrectLevel.M });
+        });
+
+        // 地図の初期化（1カフェ・2カフェ版で自動地図モード時）
+        if (state.layout !== 3 && state.mapMode === "auto") {
+          mountLeafletMap();
+        }
+      }
+
+      function mountLeafletMap() {
+        const container = document.getElementById("leafletContainer");
+        if (!container || typeof L === "undefined") return;
+        if (leafletMap) {
+          leafletMap.remove();
+          leafletMap = null;
+        }
+        leafletMap = L.map(container, {
+          center: state.mapCenter,
+          zoom: state.mapZoom,
+          attributionControl: false
+        });
+        // 国土地理院 淡色地図（無料・APIキー不要・日本語地名・印刷白抜けなし）
+        L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+          maxZoom: 18,
+          crossOrigin: true
+        }).addTo(leafletMap);
+
+        const cafeIcon = L.divIcon({
+          className: "",
+          html: '<div style="font-size:26px; filter:drop-shadow(0 2px 2px rgba(0,0,0,0.3));">🏡</div>',
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        });
+        leafletMarker = L.marker(state.mapCenter, { icon: cafeIcon, draggable: true }).addTo(leafletMap);
+
+        leafletMap.on("moveend", () => {
+          const c = leafletMap.getCenter();
+          state.mapCenter = [c.lat, c.lng];
+          state.mapZoom = leafletMap.getZoom();
+        });
+        leafletMarker.on("dragend", () => {
+          const p = leafletMarker.getLatLng();
+          state.mapCenter = [p.lat, p.lng];
+        });
+      }
+
+      async function geocodeAddress(address) {
+        if (!address) return;
+        try {
+          const res = await fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(address)}`);
+          const list = await res.json();
+          if (Array.isArray(list) && list.length && list[0].geometry?.coordinates) {
+            const [lng, lat] = list[0].geometry.coordinates;
+            state.mapCenter = [lat, lng];
+            state.mapZoom = 15;
+            if (leafletMap) {
+              leafletMap.setView(state.mapCenter, state.mapZoom);
+              if (leafletMarker) leafletMarker.setLatLng(state.mapCenter);
+            }
+          }
+        } catch (e) {
+          console.warn("住所検索失敗", e);
+        }
+      }
+
+      function renderCityQr() {
+        const box = $("#cityQrBox");
+        if (!box || typeof QRCode === "undefined") return;
+        box.innerHTML = "";
+        new QRCode(box, {
+          text: "https://www.city.chiba.jp/kodomomirai/kodomomirai/kikaku/cafe.html",
+          width: 64,
+          height: 64,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+
+      function setStep(num) {
+        state.step = Math.max(1, Math.min(4, num));
+        $$(".step-tab").forEach(b => b.classList.toggle("active", Number(b.dataset.step) === state.step));
+        $$(".step-pane").forEach(p => p.classList.toggle("active", Number(p.dataset.pane) === state.step));
+        $("#prevStepBtn").style.visibility = state.step === 1 ? "hidden" : "visible";
+        $("#nextStepBtn").textContent = state.step === 4 ? "🖨️ 印刷・PDF保存へ" : "つぎへ →";
+      }
+
+      function setView(view) {
+        state.view = view;
+        $$("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+        const showFront = view === "both" || view === "front";
+        const showBack = view === "both" || view === "back";
+        $("#frontSheet").style.display = showFront ? "grid" : "none";
+        $("#frontCaption").style.display = showFront ? "block" : "none";
+        $("#backSheet").style.display = showBack ? "grid" : "none";
+        $("#backCaption").style.display = showBack ? "block" : "none";
+        if (showBack && leafletMap) setTimeout(() => leafletMap.invalidateSize(), 100);
+      }
+
+      function bindEvents() {
+        $$(".step-tab").forEach(b => b.addEventListener("click", () => setStep(Number(b.dataset.step))));
+        $("#prevStepBtn").addEventListener("click", () => setStep(state.step - 1));
+        $("#nextStepBtn").addEventListener("click", () => {
+          if (state.step < 4) setStep(state.step + 1);
+          else $("#printDialog").showModal();
+        });
+
+        $$("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+
+        $$("#layoutChoices .choice-card").forEach(b => {
+          b.addEventListener("click", () => {
+            state.layout = Number(b.dataset.layout);
+            $$("#layoutChoices .choice-card").forEach(x => x.classList.toggle("active", x === b));
+            $("#slot1Group").style.display = state.layout >= 2 ? "block" : "none";
+            $("#slot2Group").style.display = state.layout === 3 ? "block" : "none";
+            renderEditTargetTabs();
+            syncStep2Fields();
+            renderBackSheet();
+          });
+        });
+
+        [0, 1, 2].forEach(i => {
+          $(`#cafeSlot${i}`).addEventListener("change", (e) => {
+            state.slotIds[i] = e.target.value;
+            renderEditTargetTabs();
+            syncStep2Fields();
+            renderBackSheet();
+            if (i === 0) {
+              const c = getCafe(state.slotIds[0]);
+              if (c.address) {
+                $("#mapSearchInput").value = c.address;
+                geocodeAddress(c.address);
+              }
+            }
+          });
+        });
+
+        $("#districtTitle").addEventListener("input", (e) => {
+          state.districtTitle = e.target.value;
+          renderBackSheet();
+        });
+
+        $("#customDesc").addEventListener("input", (e) => {
+          const id = state.slotIds[state.editSlot];
+          state.overrides[id] = { ...(state.overrides[id] || {}), intro: e.target.value };
+          renderBackSheet();
+        });
+
+        $("#customTagline").addEventListener("input", (e) => {
+          const id = state.slotIds[state.editSlot];
+          state.overrides[id] = { ...(state.overrides[id] || {}), tagline: e.target.value };
+          renderBackSheet();
+        });
+
+        $$("#mapModeChoices .choice-card").forEach(b => {
+          b.addEventListener("click", () => {
+            state.mapMode = b.dataset.mapmode;
+            $$("#mapModeChoices .choice-card").forEach(x => x.classList.toggle("active", x === b));
+            $("#autoMapControls").style.display = state.mapMode === "auto" ? "block" : "none";
+            $("#imageMapControls").style.display = state.mapMode === "image" ? "block" : "none";
+            renderBackSheet();
+          });
+        });
+
+        $("#searchMapBtn").addEventListener("click", () => geocodeAddress($("#mapSearchInput").value.trim()));
+
+        $("#mapFileInput").addEventListener("change", (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = (ev) => { state.mapImageUrl = ev.target.result; renderBackSheet(); };
+          r.readAsDataURL(f);
+        });
+
+        $("#cafePhotoInput").addEventListener("change", (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = (ev) => {
+            const id = state.slotIds[state.editSlot];
+            state.overrides[id] = { ...(state.overrides[id] || {}), hero1: ev.target.result };
+            renderBackSheet();
+          };
+          r.readAsDataURL(f);
+        });
+
+        $("#centerMemo").addEventListener("input", (e) => {
+          state.centerMemo = e.target.value;
+          renderBackSheet();
+        });
+
+        $$("#themeChoices .choice-card").forEach(b => {
+          b.addEventListener("click", () => {
+            state.theme = b.dataset.theme;
+            $$("#themeChoices .choice-card").forEach(x => x.classList.toggle("active", x === b));
+            renderBackSheet();
+          });
+        });
+
+        $$("#stickerPalette .sticker-btn").forEach(b => {
+          b.addEventListener("click", () => {
+            const s = b.dataset.sticker;
+            const idx = state.stickers.indexOf(s);
+            if (idx >= 0) state.stickers.splice(idx, 1);
+            else state.stickers.push(s);
+            b.classList.toggle("active", idx < 0);
+            renderBackSheet();
+          });
+        });
+
+        $("#frontFileInput").addEventListener("change", (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = (ev) => {
+            const img = $("#frontBgImg");
+            img.src = ev.target.result;
+            img.style.display = "block";
+          };
+          r.readAsDataURL(f);
+        });
+
+        $("#baseSiteUrl").value = state.baseSiteUrl;
+        $("#baseSiteUrl").addEventListener("input", (e) => {
+          state.baseSiteUrl = e.target.value.trim();
+          renderBackSheet();
+        });
+
+        $("#openPrintBtn").addEventListener("click", () => $("#printDialog").showModal());
+        $("#closePrintBtn").addEventListener("click", () => $("#printDialog").close());
+        $("#execPrintBtn").addEventListener("click", () => {
+          $("#printDialog").close();
+          setView("both");
+          setTimeout(() => window.print(), 250);
+        });
+      }
+
+      async function init() {
+        await loadFromGas();
+        initSlots();
+        bindEvents();
+        renderEditTargetTabs();
+        syncStep2Fields();
+        renderCityQr();
+        renderBackSheet();
+        setStep(1);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
