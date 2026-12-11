@@ -1,45 +1,29 @@
 /**
  * 千葉市「どこでもこどもカフェ」Webサイト アプリケーションスクリプト (app.js)
- * 
- * ==========================================================================
- * 【機能一覧】
- * 1. 多店舗管理・動的レンダリング・URLパラメータ同期
- * 2. 閲覧制限パスワード認証ゲート（関係者限定アクセス・セッション保持）
- * 3. Googleスプレッドシート/GAS Web API 双方向通信（GETで取得 / POSTで保存）
- * 4. 簡易CMS / インライン編集モード (テキスト直接編集・ローカル画像選択・保存)
- * 5. 動的コンテンツの安全ガード（未設定項目のフォールバック表示）
- * 6. お問い合わせ・参加相談（mailto: 自動生成起動 & Webデモ受付）
- * 7. データエクスポート (JSON出力・スプレッドシート用TSVコピー・初期化)
- * ==========================================================================
+ * 修正版：GASリモートデータ優先同期・?cafe=パラメータ保持・申込シートV2項目対応
  */
 
 (() => {
   "use strict";
 
-  // セレクターショートカット
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const clone = obj => JSON.parse(JSON.stringify(obj));
 
-  // ストレージキー
   const localKey = "chiba_kodomo_cafe_overrides_v2";
 
-
-  // アプリケーション状態
   const state = {
     database: clone(typeof CAFE_DATABASE !== "undefined" ? CAFE_DATABASE : []),
     currentId: null,
     editing: false,
-    activeEditingImageKey: null // 画像編集ダイアログで編集中の対象キー
+    remoteLoaded: false,
+    activeEditingImageKey: null
   };
 
   const cafeSelect = $("#cafeSelect");
   const toast = $("#toast");
   let toastTimer;
 
-  /**
-   * トースト通知表示
-   */
   function notify(message) {
     if (!toast) return;
     toast.textContent = message;
@@ -48,9 +32,6 @@
     toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
   }
 
-  /**
-   * 現在選択中のカフェデータを取得
-   */
   function current() {
     return state.database.find(c => c.id === state.currentId) || state.database[0] || {};
   }
@@ -66,50 +47,44 @@
     }[ch]));
   }
 
-  /**
-   * 単一フィールドのテキスト更新
-   */
   function setField(name, value, fallback = "確認中") {
     $$(`[data-field="${name}"]`).forEach(el => {
-      const val = safeText(value, fallback);
-      if (el.tagName === "A") {
-        el.textContent = val;
-      } else {
-        el.textContent = val;
-      }
+      el.textContent = safeText(value, fallback);
     });
   }
 
-  /**
-   * 店舗切り替えセレクトボックスのレンダリング
-   */
+  // 全内部リンクに現在の ?cafe=ID を引き継ぐ
+  function syncNavCafeParam() {
+    if (!state.currentId) return;
+    $$('a[href^="?"]').forEach(a => {
+      try {
+        const u = new URL(a.getAttribute("href"), location.href);
+        u.searchParams.set("cafe", state.currentId);
+        a.setAttribute("href", u.search + u.hash);
+      } catch (_) {}
+    });
+  }
+
   function renderSelect() {
     if (!cafeSelect) return;
-    cafeSelect.innerHTML = state.database.map(c => 
-      `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}（${escapeHtml(c.ward || "千葉市")}）</option>`
+    cafeSelect.innerHTML = state.database.map(c =>
+      `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}（${escapeHtml(c.district || c.ward || "千葉市")}）</option>`
     ).join("");
     cafeSelect.value = state.currentId;
   }
 
-  /**
-   * YouTube動画IDの抽出
-   */
   function extractYoutubeId(url) {
     if (!url) return "";
     const m = String(url).match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
     return m ? m[1] : "";
   }
 
-  /**
-   * 画面全体のレンダリング（安全ガード付き）
-   */
   function render() {
     const c = current();
     if (!c || !c.id) return;
 
     document.title = `${c.name || "カフェ"}｜どこでもこどもカフェ`;
 
-    // 1. テキスト要素の反映
     setField("tagline", c.tagline, "「ただいま」と「やってみたい」がここにある。");
     setField("intro", c.intro, "子どもたちが安心して自分のペースで過ごせる地域の小さなカフェです。");
     setField("visualCaption", c.visualCaption, "みんなの「好き」が集まる場所");
@@ -123,9 +98,8 @@
     setField("videoCaption", c.videoCaption, "いつものカフェの温かい日常風景をお届けします。");
     setField("address", c.address, "千葉県千葉市内（お問い合わせください）");
     setField("accessDetail", c.accessDetail, "最寄り駅より徒歩すぐ。初めての方はお気軽にお問い合わせください。");
-    setField("phone", c.phone, "お電話番号はお問い合わせください");
+    setField("phone", c.phonePublic === false ? "お電話番号は非公開です" : c.phone, "お電話番号はお問い合わせください");
 
-    // 見出しの強調・改行
     $$(".hero h1").forEach(el => {
       const raw = safeText(c.tagline, "「おかえり」と「やってみたい」がここにある。");
       el.innerHTML = escapeHtml(raw)
@@ -134,40 +108,41 @@
         .replace("ここにある。", "<em>ここにある。</em>");
     });
 
-    // 特徴タグ
     const heroTags = $("#heroTags");
     if (heroTags) {
       const tags = (c.tags && c.tags.length) ? c.tags : ["参加無料", "地域の居場所", "見守りスタッフ常駐"];
       heroTags.innerHTML = tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("");
     }
 
-    // 画像の反映
     ["hero1", "hero2", "hero3", "hostPhoto"].forEach(k => {
       const el = $(`[data-image="${k}"]`);
       if (el && c[k]) el.src = c[k];
     });
 
-    // 基本スペック表（安全ガード付き）
     const specList = $("#specList");
     if (specList) {
       const specs = [
+        ["対象学区・エリア", c.district || c.ward || "千葉市"],
         ["開催日時", c.schedule || "確認中（お問い合わせください）"],
         ["場所", c.address || "千葉県千葉市内"],
         ["料金", c.price || "高校生以下無料 / おやつあり"],
+        ["参加方法", (c.joinMethod || "予約不要（当日直接OK）") + (c.joinNote ? `（${c.joinNote}）` : "")],
+        ["体験参加", c.trial || "見学のみ可"],
         ["保護者同伴", c.guardian || "未就学児は保護者同伴 / 小学生以上はお子様単独OK"],
         ["定員", c.capacity || "約15〜20名"],
         ["対象年齢", c.ageTarget || "幅広い年齢のこども（乳幼児〜中高生）"]
       ];
-      specList.innerHTML = specs.map(([k, v]) => 
+      if (c.facilityNote) specs.push(["設備補足・持ち物", c.facilityNote]);
+      if (c.notes) specs.push(["特記事項", c.notes]);
+      specList.innerHTML = specs.map(([k, v]) =>
         `<div class="spec-row"><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`
       ).join("");
     }
 
-    // 参加者年齢層グラフ（安全ガード付き）
     const ageBars = $("#ageBars");
     if (ageBars) {
       const groups = (c.ageGroups && c.ageGroups.length) ? c.ageGroups : [["未就学", 20], ["小学生", 50], ["中高生", 20], ["その他", 10]];
-      ageBars.innerHTML = groups.map(([label, val]) => 
+      ageBars.innerHTML = groups.map(([label, val]) =>
         `<div class="age-row">
           <span>${escapeHtml(label)}</span>
           <div class="bar-track"><div class="bar-fill" style="width:${Math.max(0, Math.min(100, Number(val) || 0))}%"></div></div>
@@ -176,7 +151,6 @@
       ).join("");
     }
 
-    // 男女比
     const g = c.gender || [50, 50];
     const genderBar = $("#genderBar");
     const genderLegend = $("#genderLegend");
@@ -190,21 +164,19 @@
       `;
     }
 
-    // 雰囲気タグ
     const moodTags = $("#moodTags");
     if (moodTags) {
       const moods = (c.moods && c.moods.length) ? c.moods : ["あたたかい", "のんびり", "宿題サポート"];
       moodTags.innerHTML = moods.map(x => `<span># ${escapeHtml(x)}</span>`).join("");
     }
 
-    // 設備リスト（空配列ガード付き）
     const facilityList = $("#facilityList");
     if (facilityList) {
       const facs = c.facilities || [];
       if (!facs.length) {
         facilityList.innerHTML = `<span class="empty-placeholder">設備情報を確認・準備中です</span>`;
       } else {
-        facilityList.innerHTML = facs.map(([icon, label, yes]) => 
+        facilityList.innerHTML = facs.map(([icon, label, yes]) =>
           `<div class="facility-item">
             <b>${icon}</b>${escapeHtml(label)}<small>${yes ? "あり" : "要確認"}</small>
           </div>`
@@ -212,17 +184,13 @@
       }
     }
 
-    // お知らせグリッド（空配列ガード付き）
     const newsGrid = $("#newsGrid");
     if (newsGrid) {
       const news = c.news || [];
       if (!news.length) {
-        newsGrid.innerHTML = `
-          <div class="empty-placeholder">
-            現在、最新のお知らせを準備中です。定期的に更新されますのでお楽しみに！
-          </div>`;
+        newsGrid.innerHTML = `<div class="empty-placeholder">現在、最新のお知らせを準備中です。定期的に更新されますのでお楽しみに！</div>`;
       } else {
-        newsGrid.innerHTML = news.map(([date, cat, title, body]) => 
+        newsGrid.innerHTML = news.map(([date, cat, title, body]) =>
           `<article class="news-card">
             <div class="news-meta">
               <span class="news-category">${escapeHtml(cat)}</span>
@@ -235,17 +203,13 @@
       }
     }
 
-    // 活動内容グリッド（空配列ガード付き）
     const activityGrid = $("#activityGrid");
     if (activityGrid) {
       const acts = c.activities || [];
       if (!acts.length) {
-        activityGrid.innerHTML = `
-          <div class="empty-placeholder">
-            現在、具体的な活動プログラムを準備中です。
-          </div>`;
+        activityGrid.innerHTML = `<div class="empty-placeholder">現在、具体的な活動プログラムを準備中です。</div>`;
       } else {
-        activityGrid.innerHTML = acts.map(([num, title, body, img], index) => 
+        activityGrid.innerHTML = acts.map(([num, title, body, img], index) =>
           `<article class="activity-card">
             <img data-image="activityImage${index}" src="${escapeHtml(img || 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80')}" alt="${escapeHtml(title)}">
             <div class="activity-body">
@@ -258,7 +222,6 @@
       }
     }
 
-    // 動画埋め込み（YouTube正規化）
     const videoId = extractYoutubeId(c.videoUrl);
     const videoFrame = $("#videoFrame");
     if (videoFrame) {
@@ -267,7 +230,6 @@
         : `<div class="video-placeholder"><span>▶</span><p>紹介動画</p><small>YouTube動画を設定してください</small></div>`;
     }
 
-    // アクセスマップ
     const query = encodeURIComponent(c.address || "千葉市");
     const mapFrame = $("#mapFrame");
     if (mapFrame) {
@@ -276,10 +238,9 @@
     const mapLink = $("#mapLink");
     if (mapLink) mapLink.href = `https://www.google.com/maps/search/?api=1&query=${query}`;
 
-    // リンク
     const official = $('[data-link="officialUrl"]');
     if (official) official.href = c.officialUrl || "https://www.city.chiba.jp/kodomomirai/kodomomirai/kikaku/cafe.html";
-    
+
     const lineLink = $("#lineLink");
     if (lineLink) {
       lineLink.href = c.lineUrl || "#";
@@ -288,24 +249,21 @@
 
     const phoneLink = $("#phoneLink");
     if (phoneLink) {
-      phoneLink.href = c.phone ? `tel:${c.phone.replace(/[^\d+]/g, "")}` : "#";
-      phoneLink.style.opacity = c.phone ? "1" : ".65";
+      const showPhone = c.phonePublic !== false && c.phone;
+      phoneLink.href = showPhone ? `tel:${c.phone.replace(/[^\d+]/g, "")}` : "#";
+      phoneLink.style.opacity = showPhone ? "1" : ".65";
     }
 
-    // 参加相談モーダル内の担当メールアドレスバインド
     const targetEmail = $("#applyTargetEmail");
     if (targetEmail) {
-      targetEmail.textContent = c.email || "未設定（公開前に主催者へ確認）";
+      targetEmail.textContent = (c.emailPublic !== false && c.email) ? c.email : "未設定（公開前に主催者へ確認）";
     }
 
     renderPageGalleries(c);
     renderSelect();
+    syncNavCafeParam();
     if (state.editing) enableEditable();
   }
-
-  // ==========================================================================
-  // インライン編集モード (管理者向け簡易CMS)
-  // ==========================================================================
 
   function enableEditable() {
     $$("[data-field]").forEach(el => {
@@ -329,7 +287,7 @@
   function toggleEdit(force) {
     state.editing = typeof force === "boolean" ? force : !state.editing;
     document.body.classList.toggle("edit-mode", state.editing);
-    
+
     const toolbar = $("#editorToolbar");
     const launcher = $("#editLauncher");
     if (toolbar) toolbar.hidden = !state.editing;
@@ -353,25 +311,17 @@
   }
 
   document.addEventListener("input", e => {
-    if (state.editing && e.target.matches("[data-field]")) {
-      captureText(e.target);
-    }
+    if (state.editing && e.target.matches("[data-field]")) captureText(e.target);
   });
 
-  // 画像要素クリック時の画像編集ダイアログ起動
   document.addEventListener("click", e => {
     if (!state.editing) return;
     const img = e.target.closest("[data-image]");
     if (img) {
       e.preventDefault();
-      const key = img.dataset.image;
-      openImageDialog(key, img.src);
+      openImageDialog(img.dataset.image, img.src);
     }
   });
-
-  // ==========================================================================
-  // 画像編集ダイアログ制御（ローカルファイル選択 & URL入力）
-  // ==========================================================================
 
   function openImageDialog(imageKey, currentSrc) {
     state.activeEditingImageKey = imageKey;
@@ -379,35 +329,24 @@
     const preview = $("#imageDialogPreview");
     const urlInput = $("#imageDialogUrl");
     const fileInput = $("#imageFileInput");
-
     if (preview) preview.src = currentSrc || "";
     if (urlInput) urlInput.value = currentSrc || "";
     if (fileInput) fileInput.value = "";
-
-    if (dialog && typeof dialog.showModal === "function") {
-      dialog.showModal();
-    }
+    if (dialog && typeof dialog.showModal === "function") dialog.showModal();
   }
 
   window.updateImageDialogPreview = function(url) {
     const preview = $("#imageDialogPreview");
-    if (preview && url && url.trim()) {
-      preview.src = url.trim();
-    }
+    if (preview && url && url.trim()) preview.src = url.trim();
   };
 
-  /**
-   * ローカル画像ファイルが選択された時の処理 (DataURL変換)
-   */
   window.handleLocalFileSelect = function(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
-
     if (!file.type.startsWith("image/")) {
       notify("画像ファイル（JPG, PNG, GIF, WebP等）を選択してください");
       return;
     }
-
     const reader = new FileReader();
     reader.onload = (e) => {
       const source = new Image();
@@ -424,25 +363,20 @@
         updateImageDialogPreview(dataUrl);
         notify("写真を取り込みました。サイズを調整してプレビューしています");
       };
-      source.onerror = () => notify("画像を読み込めませんでした。別の画像をお試しください");
+      source.onerror = () => notify("画像を読み込めませんでした");
       source.src = e.target.result;
     };
     reader.readAsDataURL(file);
   };
 
-  /**
-   * 写真変更の確定
-   */
   window.confirmImageDialogChange = function() {
     const key = state.activeEditingImageKey;
     const urlInput = $("#imageDialogUrl");
     const newUrl = urlInput ? urlInput.value.trim() : "";
-
     if (!newUrl) {
       notify("画像のURLを入力するか、写真ファイルを選択してください");
       return;
     }
-
     const c = current();
     if (c && key) {
       const activityMatch = key.match(/^activityImage(\d+)$/);
@@ -455,14 +389,9 @@
       if (img) img.src = newUrl;
       notify("写真を変更しました。「保存」を押すと確定します");
     }
-
     const dialog = $("#imageDialog");
     if (dialog) dialog.close();
   };
-
-  // ==========================================================================
-  // データ保存（GASスプレッドシートへのPOST書き戻し & localStorageフォールバック）
-  // ==========================================================================
 
   function mergeCafe(target, source) {
     Object.keys(source || {}).forEach(k => {
@@ -481,21 +410,17 @@
     }
   }
 
-  /**
-   * 外部GASからのデータ非同期読込 (GET)
-   */
   async function loadRemote() {
     const param = new URLSearchParams(location.search).get("api");
     const url = param || (typeof gasApiUrl !== "undefined" ? gasApiUrl : "");
-    if (!url) return;
+    if (!url) return false;
 
     try {
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = await res.json();
-      
-      const rows = Array.isArray(payload) 
-        ? payload 
+      const rows = Array.isArray(payload)
+        ? payload
         : (payload.cafes || (payload.data ? (typeof payload.data === "string" ? JSON.parse(payload.data) : payload.data) : []));
 
       if (!Array.isArray(rows) || !rows.length) {
@@ -506,18 +431,17 @@
       state.database = rows.map(r => (typeof r === "string" ? JSON.parse(r) : r));
       state.currentId = state.database.some(c => c.id === preferredId)
         ? preferredId : state.database[0]?.id;
+      state.remoteLoaded = true;
       notify("スプレッドシートの最新データを読み込みました");
+      return true;
     } catch (err) {
       console.warn("GAS連携に失敗。ローカルデータを使用します。", err);
       notify("外部データの取得に失敗したため、ローカルデータで表示します");
+      return false;
     }
   }
 
-  /**
-   * 変更を保存 (GAS POST ＆ localStorage)
-   */
   async function saveLocal() {
-    // 1. ローカルストレージに即時保存
     const payloadMap = {};
     state.database.forEach(c => { payloadMap[c.id] = c; });
     try {
@@ -528,7 +452,6 @@
       return;
     }
 
-    // 2. GAS Web API が設定されている場合はPOSTでスプレッドシートへ書き戻し
     const param = new URLSearchParams(location.search).get("api");
     const url = param || (typeof gasApiUrl !== "undefined" ? gasApiUrl : "");
 
@@ -552,13 +475,9 @@
         return;
       }
     }
-
     notify("このブラウザ（localStorage）に安全に保存しました");
   }
 
-  /**
-   * JSON書き出し
-   */
   function exportJson() {
     const json = JSON.stringify(state.database, null, 2);
     if (navigator.clipboard?.writeText) {
@@ -580,57 +499,24 @@
     notify("JSONファイルをダウンロードしました");
   }
 
-  /**
-   * スプレッドシート用TSVコピー
-   */
   function exportTsv() {
     const c = current();
     if (!c) return;
-
     const headers = ["id", "name", "ward", "tagline", "schedule", "address", "price", "guardian", "capacity", "phone", "email"];
-    const row = [
-      c.id || "",
-      c.name || "",
-      c.ward || "",
-      (c.tagline || "").replace(/\n/g, " "),
-      c.schedule || "",
-      c.address || "",
-      c.price || "",
-      c.guardian || "",
-      c.capacity || "",
-      c.phone || "",
-      c.email || ""
-    ];
-
+    const row = headers.map(h => String(c[h] || "").replace(/\n/g, " "));
     const tsv = headers.join("\t") + "\n" + row.join("\t");
-
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(tsv).then(() => {
-        notify(`【${c.name}】のデータをコピーしました！スプレッドシートに直接貼り付けられます`);
-      }).catch(() => {
-        notify("クリップボードへのアクセスに失敗しました");
-      });
-    } else {
-      notify("お使いのブラウザはコピーに対応していません");
+      navigator.clipboard.writeText(tsv).then(() => notify(`【${c.name}】のデータをコピーしました！`));
     }
   }
 
-  /**
-   * 初期データにリセット
-   */
   function resetLocalData() {
-    if (!confirm("これまでに保存した内容をすべて破棄し、初期サンプルデータに戻しますか？")) {
-      return;
-    }
+    if (!confirm("ローカル保存を破棄して初期サンプルデータに戻しますか？")) return;
     localStorage.removeItem(localKey);
     state.database = clone(typeof CAFE_DATABASE !== "undefined" ? CAFE_DATABASE : []);
     render();
     notify("初期データにリセットしました");
   }
-
-  // ==========================================================================
-  // お問い合わせモーダル (mailto: 連携 & Webデモ受付)
-  // ==========================================================================
 
   function getApplyFormData() {
     return {
@@ -645,45 +531,22 @@
   function sendViaMailto() {
     const c = current();
     const fd = getApplyFormData();
-    const email = c.email || "";
-    if (!email) { notify("連絡先は仮データのため、主催者に確認してから設定してください"); return; }
-
+    const email = (c.emailPublic !== false && c.email) ? c.email : "";
+    if (!email) { notify("連絡先メールアドレスが未設定です"); return; }
     const subject = encodeURIComponent(`【${c.name}】${fd.subject}`);
-    const body = encodeURIComponent(
-`【どこでもこどもカフェ 参加相談】
-
-■ 希望店舗: ${c.name}（${c.ward || "千葉市"}）
-■ お名前: ${fd.name}
-■ ご連絡先: ${fd.contact}
-■ お子様情報: ${fd.childInfo}
-■ ご相談内容: ${fd.subject}
-
-■ メッセージ:
-${fd.message}
-
---------------------------------------------------
-※このメールは「どこでもこどもカフェ」Webサイトから自動作成されました。
-`
-    );
-
+    const body = encodeURIComponent(`【どこでもこどもカフェ 参加相談】\n\n■ 希望店舗: ${c.name}\n■ お名前: ${fd.name}\n■ ご連絡先: ${fd.contact}\n■ お子様情報: ${fd.childInfo}\n■ ご相談内容: ${fd.subject}\n\n■ メッセージ:\n${fd.message}`);
     location.href = `mailto:${email}?subject=${subject}&body=${body}`;
-    const dialog = $("#applyDialog");
-    if (dialog) dialog.close();
+    $("#applyDialog")?.close();
   }
 
   window.submitDemoDirect = function() {
     const c = current();
     const fd = getApplyFormData();
-    alert(`【受付完了（デモ）】\n\n${fd.name} 様\n${c.name} への参加相談を受け付けました！\n\n（担当窓口: ${c.email || "未設定"}）`);
-    const dialog = $("#applyDialog");
-    if (dialog) dialog.close();
+    alert(`【受付完了（デモ）】\n\n${fd.name} 様\n${c.name} への参加相談を受け付けました！`);
+    $("#applyDialog")?.close();
   };
 
-  // イベント登録 & 初期化
-  // ==========================================================================
-
   function initEvents() {
-    // カフェ選択変更
     if (cafeSelect) {
       cafeSelect.addEventListener("change", () => {
         state.currentId = cafeSelect.value;
@@ -694,7 +557,6 @@ ${fd.message}
       });
     }
 
-    // 編集ツールバー各ボタン
     $("#editLauncher")?.addEventListener("click", () => toggleEdit());
     $("#closeEditor")?.addEventListener("click", () => toggleEdit(false));
     $("#saveLocal")?.addEventListener("click", saveLocal);
@@ -702,7 +564,6 @@ ${fd.message}
     $("#exportTsv")?.addEventListener("click", exportTsv);
     $("#resetLocal")?.addEventListener("click", resetLocalData);
 
-    // ショートカット: Ctrl+Shift+E で編集切替、Ctrl+S で保存
     document.addEventListener("keydown", e => {
       const isCtrlOrCmd = e.ctrlKey || e.metaKey;
       if (isCtrlOrCmd && e.shiftKey && e.key.toLowerCase() === "e") {
@@ -714,23 +575,11 @@ ${fd.message}
       }
     });
 
-    // モバイルメニュー
-    $("#mobileMenu")?.addEventListener("click", () => {
-      $(".main-nav")?.classList.toggle("open");
-    });
-    $$(".main-nav a").forEach(a => {
-      a.addEventListener("click", () => $(".main-nav")?.classList.remove("open"));
-    });
+    $("#mobileMenu")?.addEventListener("click", () => $(".main-nav")?.classList.toggle("open"));
+    $$(".main-nav a").forEach(a => a.addEventListener("click", () => $(".main-nav")?.classList.remove("open")));
 
-    // 参加相談ダイアログ
-    $("#openApply")?.addEventListener("click", () => {
-      const dialog = $("#applyDialog");
-      if (dialog && typeof dialog.showModal === "function") dialog.showModal();
-    });
-    $("#applyForm")?.addEventListener("submit", e => {
-      e.preventDefault();
-      sendViaMailto();
-    });
+    $("#openApply")?.addEventListener("click", () => $("#applyDialog")?.showModal());
+    $("#applyForm")?.addEventListener("submit", e => { e.preventDefault(); sendViaMailto(); });
   }
 
   function renderPageGalleries(c) {
@@ -748,65 +597,88 @@ ${fd.message}
       if (!section) continue;
       let gallery = section.querySelector(`.page-gallery[data-page-gallery="${page}"]`);
       if (!gallery) {
-        gallery = document.createElement("div"); gallery.className = "page-gallery"; gallery.dataset.pageGallery = page;
+        gallery = document.createElement("div");
+        gallery.className = "page-gallery";
+        gallery.dataset.pageGallery = page;
         const anchor = section.querySelector(".section-heading,.join-heading");
         if (anchor) anchor.insertAdjacentElement("afterend", gallery);
         else section.append(gallery);
       }
       const images = photos.length ? photos : [c.hero1, c.hero2, c.hero3].filter(Boolean);
-      gallery.innerHTML = `<div class="gallery-heading"><span class="section-kicker">CAFE SNAPSHOTS</span><h3>${config.title}</h3><div class="gallery-controls"><button type="button" aria-label="写真を前へ" data-gallery-prev>‹</button><button type="button" aria-label="写真を次へ" data-gallery-next>›</button></div></div><div class="gallery-track">${images.map((src,index)=>`<article class="gallery-card"><img data-image="gallery_${page}_${index}" src="${escapeHtml(c[`gallery_${page}_${index}`] || src)}" alt="${escapeHtml(config.captions[index] || "カフェのようす")}"><p>${escapeHtml(config.captions[index] || "カフェのようす")}</p></article>`).join("")}</div>`;
-      gallery.querySelector("[data-gallery-prev]")?.addEventListener("click",()=>gallery.querySelector(".gallery-track")?.scrollBy({left:-300,behavior:"smooth"}));
-      gallery.querySelector("[data-gallery-next]")?.addEventListener("click",()=>gallery.querySelector(".gallery-track")?.scrollBy({left:300,behavior:"smooth"}));
+      gallery.innerHTML = `<div class="gallery-heading"><span class="section-kicker">CAFE SNAPSHOTS</span><h3>${config.title}</h3><div class="gallery-controls"><button type="button" aria-label="写真を前へ" data-gallery-prev>‹</button><button type="button" aria-label="写真を次へ" data-gallery-next>›</button></div></div><div class="gallery-track">${images.map((src, index) => `<article class="gallery-card"><img data-image="gallery_${page}_${index}" src="${escapeHtml(c[`gallery_${page}_${index}`] || src)}" alt="${escapeHtml(config.captions[index] || "カフェのようす")}"><p>${escapeHtml(config.captions[index] || "カフェのようす")}</p></article>`).join("")}</div>`;
+      gallery.querySelector("[data-gallery-prev]")?.addEventListener("click", () => gallery.querySelector(".gallery-track")?.scrollBy({ left: -300, behavior: "smooth" }));
+      gallery.querySelector("[data-gallery-next]")?.addEventListener("click", () => gallery.querySelector(".gallery-track")?.scrollBy({ left: 300, behavior: "smooth" }));
     }
   }
 
   function setupPageNavigation() {
     const requestedPage = new URLSearchParams(location.search).get("page") || "home";
-    const map = {home:[],news:["news"],about:["about"],host:["host"],activities:["activities"],access:["access"],join:["join"],faq:["faq"]};
+    const map = { home: [], news: ["news"], about: ["about"], host: ["host"], activities: ["activities"], access: ["access"], join: ["join"], faq: ["faq"] };
     const page = map[requestedPage] ? requestedPage : "home";
     const allowed = new Set(map[page] || []);
     document.body.classList.toggle("page-home", page === "home");
     document.querySelectorAll("main > section").forEach(sec => { sec.hidden = page === "home" ? !sec.classList.contains("hero") : !allowed.has(sec.id); });
     document.querySelectorAll(".hero,.news-section").forEach(sec => { if (page === "home") sec.hidden = sec.classList.contains("news-section"); });
-    const heroImg=document.querySelector(".photo-main img");
-    if(heroImg){const parallax=()=>{if(page==="home")heroImg.style.transform=`translate3d(0,${Math.min(window.scrollY*.12,100)}px,0) scale(1.12)`;};window.addEventListener("scroll",parallax,{passive:true});parallax();}
-    const labels={home:"ホーム",news:"お知らせ",about:"カフェについて",host:"主催者",activities:"活動内容",access:"アクセス",join:"参加案内",faq:"よくある質問"};
-    let crumb=document.querySelector(".breadcrumbs");
-    if(!crumb){crumb=document.createElement("nav");crumb.className="breadcrumbs";crumb.setAttribute("aria-label","パンくずリスト");document.querySelector("main").prepend(crumb);}
-    crumb.innerHTML=`<a href="?">ホーム</a><span aria-hidden="true">›</span><span aria-current="page">${labels[page]||labels.home}</span>`;
-    const nav=document.querySelector(".main-nav");
-    const menuBtn=document.querySelector("#floatingMenu");
-    const panel=document.querySelector("#floatingMenuPanel");
-    const closePanel=()=>{if(!panel)return;panel.hidden=true;panel.classList.remove("open");menuBtn?.setAttribute("aria-expanded","false");};
-    const togglePanel=()=>{if(!panel)return;const open=panel.hidden;panel.hidden=!open;panel.classList.toggle("open",open);menuBtn?.setAttribute("aria-expanded",String(open));};
-    menuBtn?.addEventListener("click",togglePanel);
-    document.querySelector("#closeFloatingMenu")?.addEventListener("click",closePanel);
-    panel?.querySelectorAll("a").forEach(a=>a.addEventListener("click",closePanel));
-    document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();});
-    document.addEventListener("click",e=>{if(panel&&!panel.hidden&&!panel.contains(e.target)&&e.target!==menuBtn&&!menuBtn?.contains(e.target))closePanel();});
-    document.querySelectorAll(".main-nav a").forEach(a=>a.addEventListener("click",()=>nav.classList.remove("open")));
-    const pageTop=document.querySelector("#pageTop");
-    const update=()=>{document.body.classList.toggle("scrolled",window.scrollY>170);if(pageTop)pageTop.classList.toggle("visible",window.scrollY>350);};
-    window.addEventListener("scroll",update,{passive:true});update();
-    pageTop?.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
-    document.querySelectorAll(".hero-visual img").forEach(img=>{img.closest(".photo")?.classList.add("image-placeholder");});
-    const video=document.querySelector("#videoFrame"), dialog=document.querySelector("#videoDialog");
-    video?.addEventListener("click",()=>{const iframe=video.querySelector("iframe");const frame=document.querySelector("#videoModalFrame");if(iframe){const src=iframe.src.replace("autoplay=0","autoplay=1");frame.innerHTML=`<iframe src="${src}" title="カフェ紹介動画" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;}else{frame.innerHTML='<div class="mock-film"><span class="mock-film-sun">☀</span><span class="mock-film-cloud">☁</span><div class="mock-film-table">☕　🎨　🧸</div><h2>カフェの たのしい いちにち</h2><p>あそんで、つくって、ひとやすみ。</p><small>カフェの雰囲気を伝えるムービーイメージ</small></div>';}dialog?.showModal();});
-    document.querySelector("#closeVideo")?.addEventListener("click",()=>dialog?.close());
-    dialog?.addEventListener("close",()=>{document.querySelector("#videoModalFrame").innerHTML="";});
+    const heroImg = document.querySelector(".photo-main img");
+    if (heroImg) {
+      const parallax = () => { if (page === "home") heroImg.style.transform = `translate3d(0,${Math.min(window.scrollY * .12, 100)}px,0) scale(1.12)`; };
+      window.addEventListener("scroll", parallax, { passive: true });
+      parallax();
+    }
+    const labels = { home: "ホーム", news: "お知らせ", about: "カフェについて", host: "主催者", activities: "活動内容", access: "アクセス", join: "参加案内", faq: "よくある質問" };
+    let crumb = document.querySelector(".breadcrumbs");
+    if (!crumb) {
+      crumb = document.createElement("nav");
+      crumb.className = "breadcrumbs";
+      crumb.setAttribute("aria-label", "パンくずリスト");
+      document.querySelector("main").prepend(crumb);
+    }
+    crumb.innerHTML = `<a href="?page=home">ホーム</a><span aria-hidden="true">›</span><span aria-current="page">${labels[page] || labels.home}</span>`;
+    const nav = document.querySelector(".main-nav");
+    const menuBtn = document.querySelector("#floatingMenu");
+    const panel = document.querySelector("#floatingMenuPanel");
+    const closePanel = () => { if (!panel) return; panel.hidden = true; panel.classList.remove("open"); menuBtn?.setAttribute("aria-expanded", "false"); };
+    const togglePanel = () => { if (!panel) return; const open = panel.hidden; panel.hidden = !open; panel.classList.toggle("open", open); menuBtn?.setAttribute("aria-expanded", String(open)); };
+    menuBtn?.addEventListener("click", togglePanel);
+    document.querySelector("#closeFloatingMenu")?.addEventListener("click", closePanel);
+    panel?.querySelectorAll("a").forEach(a => a.addEventListener("click", closePanel));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
+    document.addEventListener("click", e => { if (panel && !panel.hidden && !panel.contains(e.target) && e.target !== menuBtn && !menuBtn?.contains(e.target)) closePanel(); });
+    document.querySelectorAll(".main-nav a").forEach(a => a.addEventListener("click", () => nav.classList.remove("open")));
+    const pageTop = document.querySelector("#pageTop");
+    const update = () => { document.body.classList.toggle("scrolled", window.scrollY > 170); if (pageTop) pageTop.classList.toggle("visible", window.scrollY > 350); };
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+    pageTop?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    document.querySelectorAll(".hero-visual img").forEach(img => { img.closest(".photo")?.classList.add("image-placeholder"); });
+    const video = document.querySelector("#videoFrame"), dialog = document.querySelector("#videoDialog");
+    video?.addEventListener("click", () => {
+      const iframe = video.querySelector("iframe");
+      const frame = document.querySelector("#videoModalFrame");
+      if (iframe) {
+        const src = iframe.src.replace("autoplay=0", "autoplay=1");
+        frame.innerHTML = `<iframe src="${src}" title="カフェ紹介動画" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      } else {
+        frame.innerHTML = '<div class="mock-film"><span class="mock-film-sun">☀</span><span class="mock-film-cloud">☁</span><div class="mock-film-table">☕ 🎨 🧸</div><h2>カフェの たのしい いちにち</h2><p>あそんで、つくって、ひとやすみ。</p><small>カフェの雰囲気を伝えるムービーイメージ</small></div>';
+      }
+      dialog?.showModal();
+    });
+    document.querySelector("#closeVideo")?.addEventListener("click", () => dialog?.close());
+    dialog?.addEventListener("close", () => { document.querySelector("#videoModalFrame").innerHTML = ""; });
   }
 
   async function init() {
-
-
-    // URLパラメータ ?cafe=... の反映
     const requestedCafe = new URLSearchParams(location.search).get("cafe");
     state.currentId = (requestedCafe && state.database.find(c => c.id === requestedCafe))
       ? requestedCafe : state.database[0]?.id;
 
-    await loadRemote();
-    loadSaved();
-    if (requestedCafe && state.database.some(c => c.id === requestedCafe)) state.currentId = requestedCafe;
+    // GASから最新データを取得。取得できた場合はlocalStorageの古いデータで上書きしない
+    const ok = await loadRemote();
+    if (!ok) loadSaved();
+
+    if (requestedCafe && state.database.some(c => c.id === requestedCafe)) {
+      state.currentId = requestedCafe;
+    }
     initEvents();
     setupPageNavigation();
     render();
