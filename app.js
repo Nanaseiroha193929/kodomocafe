@@ -1,6 +1,9 @@
 /**
  * 千葉市「どこでもこどもカフェ」Webサイト アプリケーションスクリプト (app.js)
- * 修正版：GASリモートデータ優先同期・?cafe=パラメータ保持・申込シートV2項目対応
+ * - GASリモートデータ優先同期
+ * - ?cafe= パラメータ保持
+ * - 申込シートV2項目対応
+ * - 編集モードは管理者URL (?admin=1) 限定
  */
 
 (() => {
@@ -54,18 +57,18 @@
     });
   }
 
-  // 全内部リンクに現在の ?cafe=ID を引き継ぐ
-function syncNavCafeParam() {
-  if (!state.currentId) return;
-  $$('a[href^="?"]').forEach(a => {
-    try {
-      const u = new URL(a.getAttribute("href"), location.href);
-      u.searchParams.set("cafe", state.currentId);
-      if (isAdminMode) u.searchParams.set("admin", "1");
-      a.setAttribute("href", u.search + u.hash);
-    } catch (_) {}
-  });
-}
+  // 全内部リンクに現在の ?cafe=ID（および管理者時は ?admin=1）を引き継ぐ
+  function syncNavCafeParam() {
+    if (!state.currentId) return;
+    $$('a[href^="?"]').forEach(a => {
+      try {
+        const u = new URL(a.getAttribute("href"), location.href);
+        u.searchParams.set("cafe", state.currentId);
+        if (isAdminMode) u.searchParams.set("admin", "1");
+        a.setAttribute("href", u.search + u.hash);
+      } catch (_) {}
+    });
+  }
 
   function renderSelect() {
     if (!cafeSelect) return;
@@ -287,6 +290,7 @@ function syncNavCafeParam() {
   }
 
   function toggleEdit(force) {
+    if (!isAdminMode) return;
     state.editing = typeof force === "boolean" ? force : !state.editing;
     document.body.classList.toggle("edit-mode", state.editing);
 
@@ -670,6 +674,11 @@ function syncNavCafeParam() {
   }
 
   async function init() {
+    if (!isAdminMode) {
+      const launcher = $("#editLauncher");
+      if (launcher) launcher.style.display = "none";
+    }
+
     const requestedCafe = new URLSearchParams(location.search).get("cafe");
     state.currentId = (requestedCafe && state.database.find(c => c.id === requestedCafe))
       ? requestedCafe : state.database[0]?.id;
