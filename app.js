@@ -11,6 +11,7 @@
   const clone = obj => JSON.parse(JSON.stringify(obj));
 
   const localKey = "chiba_kodomo_cafe_overrides_v2";
+  const isAdminMode = new URLSearchParams(location.search).get("admin") === "1";
 
   const state = {
     database: clone(typeof CAFE_DATABASE !== "undefined" ? CAFE_DATABASE : []),
