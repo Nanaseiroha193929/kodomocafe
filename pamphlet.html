@@ -31,7 +31,7 @@
       line-height: 1.6;
     }
 
-    /* ===== 上部ヘッダー（高齢者でも迷わない大きめボタン） ===== */
+    /* ===== 上部ヘッダー ===== */
     .app-header {
       position: sticky;
       top: 0;
@@ -209,7 +209,6 @@
     }
     textarea { min-height: 92px; resize: vertical; }
 
-    /* 大きな選択カード */
     .choice-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -240,7 +239,6 @@
       color: var(--accent-dark);
     }
 
-    /* 文章テンプレートチップ */
     .template-cat {
       font-size: 0.86rem;
       font-weight: 900;
@@ -270,7 +268,6 @@
       color: #fff;
     }
 
-    /* スタンプパレット */
     .sticker-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -342,7 +339,6 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-    /* 三つ折りガイド線（画面プレビューのみ表示） */
     .fold-guide {
       position: absolute;
       top: 0;
@@ -407,16 +403,15 @@
       margin-top: 3px;
     }
 
-    /* ===== うら面（3デザインUIテーマ対応） ===== */
+    /* ===== うら面 ===== */
     .back-sheet {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      padding: 20px 18px;
-      gap: 16px;
+      padding: 18px 16px;
+      gap: 14px;
       background: #fffdf7;
       font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
     }
-    /* テーマ1：クレヨン手書き（添付イメージ忠実） */
     .back-sheet.theme-crayon {
       background:
         radial-gradient(circle at 12% 10%, rgba(255,239,179,0.55) 0 90px, transparent 91px),
@@ -424,7 +419,6 @@
         #fffdf6;
       font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
     }
-    /* テーマ2：ほっこり水彩カフェ */
     .back-sheet.theme-watercolor {
       background: linear-gradient(135deg, #fdf6ee 0%, #f5f9f2 50%, #fef4ef 100%);
       font-family: "Zen Maru Gothic", sans-serif;
@@ -438,12 +432,11 @@
       border-color: #e89b74;
       border-radius: 26px;
     }
-    /* テーマ3：くっきり大きめ文字（見やすさ重視） */
     .back-sheet.theme-clear {
       background: #ffffff;
       font-family: "Zen Maru Gothic", sans-serif;
     }
-    .back-sheet.theme-clear .cafe-name { font-size: 25px; }
+    .back-sheet.theme-clear .cafe-name-text { font-size: 20px; }
     .back-sheet.theme-clear .cafe-meta { font-size: 13px; line-height: 1.5; }
     .back-sheet.theme-clear .desc-box {
       background: #fff9db;
@@ -451,18 +444,136 @@
       font-size: 13.5px;
     }
 
+    /* ===== 手書き素材レイヤー（hyosi / waku / kumo） ===== */
+    /* 1. hyosi.png（裏の表紙：マップタイトル雲） */
+    .hyosi-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 285px;
+      margin: -4px auto 0;
+      flex-shrink: 0;
+    }
+    .hyosi-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      mix-blend-mode: multiply;
+    }
+    .hyosi-district-text {
+      position: absolute;
+      left: 22%;
+      top: 59%;
+      width: 48%;
+      text-align: center;
+      font-family: "Yomogi", "Zen Maru Gothic", sans-serif;
+      font-size: 17px;
+      font-weight: 900;
+      color: #2e261f;
+      transform: rotate(-16deg);
+      line-height: 1.1;
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hyosi-fallback-title {
+      display: none;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 900;
+      color: #3c6e47;
+      padding: 6px;
+    }
+    .hyosi-wrap.is-fallback .hyosi-district-text { display: none; }
+    .hyosi-wrap.is-fallback .hyosi-fallback-title { display: block; }
+
+    /* 2. waku.png（カフェ名の手書き横長枠） */
+    .waku-name-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 54px;
+      display: grid;
+      place-items: center;
+      padding: 10px 20px;
+      flex-shrink: 0;
+    }
+    .waku-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .cafe-name-text {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      font-size: 19px;
+      font-weight: 900;
+      text-align: center;
+      color: #2e261f;
+      line-height: 1.2;
+    }
+    .waku-name-wrap.is-fallback {
+      border: 2.5px solid #9c8a78;
+      border-radius: 14px;
+      background: #fffdf8;
+    }
+
+    /* 3. kumo.png（キャッチコピーの手書き雲） */
+    .kumo-wrap {
+      position: relative;
+      width: 92%;
+      min-height: 68px;
+      margin: -4px auto 0;
+      display: grid;
+      place-items: center;
+      padding: 14px 24px 16px;
+      flex-shrink: 0;
+    }
+    .kumo-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .kumo-text {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #b85e2a;
+      line-height: 1.3;
+    }
+    .kumo-wrap.is-fallback {
+      border: 2px dashed #b9c9b2;
+      border-radius: 999px;
+      background: #fff;
+      min-height: 36px;
+      padding: 6px 14px;
+    }
+
     /* パネル内パーツ */
     .panel-col {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       position: relative;
       height: 100%;
       min-width: 0;
     }
     .photo-frame {
-      width: 210px;
-      height: 148px;
+      width: 195px;
+      height: 132px;
       margin: 0 auto;
       border-radius: 52% 48% 46% 54% / 44% 52% 48% 56%;
       border: 5px solid #7eb387;
@@ -476,30 +587,15 @@
       height: 100%;
       object-fit: cover;
     }
-    .cafe-name {
-      margin: 2px 0 0;
-      font-size: 23px;
-      font-weight: 900;
-      text-align: center;
-      color: #2e261f;
-      line-height: 1.2;
-    }
-    .cafe-tagline {
-      text-align: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #b85e2a;
-      margin: 0;
-    }
     .cafe-meta {
-      background: rgba(255,255,255,0.85);
+      background: rgba(255,255,255,0.88);
       border: 2px dashed #b9c9b2;
       border-radius: 14px;
-      padding: 8px 11px;
-      font-size: 12px;
-      line-height: 1.45;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      line-height: 1.42;
     }
-    .cafe-meta div { margin-bottom: 3px; }
+    .cafe-meta div { margin-bottom: 2px; }
     .cafe-meta div:last-child { margin-bottom: 0; }
     .cafe-meta strong { color: #3c6e47; }
 
@@ -507,12 +603,13 @@
       background: #fff5bf;
       border: 2.5px solid #e6c75c;
       border-radius: 18px 22px 16px 20px;
-      padding: 10px 13px;
-      font-size: 12.5px;
-      line-height: 1.55;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.5;
       flex: 1;
       position: relative;
       white-space: pre-wrap;
+      overflow: hidden;
     }
     .qr-footer {
       display: flex;
@@ -522,29 +619,29 @@
       background: #fff;
       border: 2px solid #e4dccd;
       border-radius: 14px;
-      padding: 7px 10px;
+      padding: 6px 10px;
       margin-top: auto;
     }
     .qr-box {
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
     .qr-box img, .qr-box canvas {
-      width: 68px !important;
-      height: 68px !important;
+      width: 64px !important;
+      height: 64px !important;
     }
     .qr-text {
-      font-size: 11.5px;
+      font-size: 11px;
       line-height: 1.35;
       font-weight: 700;
     }
     .qr-text b {
       display: block;
       color: #c96832;
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
     /* 手書き風マップ枠 */
@@ -552,29 +649,21 @@
       background: #fff;
       border: 4px solid #7eb387;
       border-radius: 22px 18px 24px 16px;
-      padding: 10px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 6px;
       box-shadow: 4px 5px 0 rgba(126,179,135,0.28);
     }
-    .map-title {
-      text-align: center;
-      font-size: 16px;
-      font-weight: 900;
-      color: #3c6e47;
-      margin: 0;
-    }
     .map-viewport {
       width: 100%;
-      height: 295px;
+      height: 255px;
       border-radius: 14px;
       overflow: hidden;
       position: relative;
       border: 2px dashed #9fc0a4;
       background: #f2f5ea;
     }
-    /* 地図を温かみのある手書き水彩風に寄せるフィルタ */
     .handdrawn-map {
       width: 100%;
       height: 100%;
@@ -609,28 +698,27 @@
       background: #eef7ee;
       border: 2.5px dashed #7eb387;
       border-radius: 18px;
-      padding: 12px 14px;
-      font-size: 12.5px;
-      line-height: 1.55;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
     .center-note-box h4 {
-      margin: 0 0 6px;
-      font-size: 15px;
+      margin: 0 0 4px;
+      font-size: 14px;
       color: #356640;
     }
     .sticker-row {
       display: flex;
       justify-content: center;
       gap: 10px;
-      font-size: 26px;
-      margin-top: 6px;
+      font-size: 24px;
+      margin-top: 4px;
     }
 
-    /* 印刷ガイドモーダル */
     dialog {
       border: none;
       border-radius: 20px;
@@ -641,7 +729,6 @@
     }
     dialog::backdrop { background: rgba(0,0,0,0.45); }
 
-    /* ===== 印刷用スタイル（A4横・両面印刷対応） ===== */
     @page {
       size: A4 landscape;
       margin: 0;
@@ -677,7 +764,7 @@
       <span style="font-size:1.6rem;">🎨</span>
       <div>
         どこでもこどもカフェ パンフレット作成
-        <small>選ぶだけで、手書き風の三つ折りパンフレットが作れます</small>
+        <small>手書き素材を使って、選ぶだけで三つ折りパンフレットが作れます</small>
       </div>
     </div>
 
@@ -696,7 +783,7 @@
         <button type="button" class="step-tab active" data-step="1"><span class="num">1</span>カフェ選択</button>
         <button type="button" class="step-tab" data-step="2"><span class="num">2</span>文章づくり</button>
         <button type="button" class="step-tab" data-step="3"><span class="num">3</span>地図・写真</button>
-        <button type="button" class="step-tab" data-step="4"><span class="num">4</span>見た目・表面</button>
+        <button type="button" class="step-tab" data-step="4"><span class="num">4</span>見た目・素材</button>
       </div>
 
       <div class="step-body">
@@ -704,7 +791,7 @@
           安心メモ：ここで文字を変えても、ホームページの元データは消えません。
         </div>
 
-        <!-- STEP 1: カフェ数と対象カフェ選択 -->
+        <!-- STEP 1 -->
         <div class="step-pane active" data-pane="1">
           <div class="field-group">
             <label class="field-label">① うら面に載せるカフェの数</label>
@@ -731,12 +818,12 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label" for="districtTitle">⑤ 学区・エリアの見出し</label>
-            <input type="text" id="districtTitle" value="学区ごとのマップ" placeholder="例：松ヶ丘エリアのマップ">
+            <label class="field-label" for="districtTitle">⑤ 学区名（「〜〇〇版〜」の〇〇に入る文字）</label>
+            <input type="text" id="districtTitle" value="本町小学校" placeholder="例：本町小学校 / 松ヶ丘小学校">
           </div>
         </div>
 
-        <!-- STEP 2: 説明文テンプレートの組み合わせ -->
+        <!-- STEP 2 -->
         <div class="step-pane" data-pane="2">
           <div class="field-group">
             <label class="field-label">編集するカフェを選ぶ</label>
@@ -755,12 +842,12 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label" for="customTagline">キャッチコピー</label>
+            <label class="field-label" for="customTagline">雲（kumo）に入るキャッチコピー</label>
             <input type="text" id="customTagline">
           </div>
         </div>
 
-        <!-- STEP 3: 地図と写真 -->
+        <!-- STEP 3 -->
         <div class="step-pane" data-pane="3">
           <div class="field-group">
             <label class="field-label">① マップの作り方</label>
@@ -787,7 +874,7 @@
 
           <div class="field-group">
             <label class="field-label">② 写真を自分のスマホ・PCから差し替える</label>
-            <p class="help-text">今選んでいるカフェ（ステップ2で選択中）の丸写真を変更できます。</p>
+            <p class="help-text">ステップ2で選択中のカフェの丸写真を変更できます。</p>
             <input type="file" id="cafePhotoInput" accept="image/*">
           </div>
 
@@ -797,7 +884,7 @@
           </div>
         </div>
 
-        <!-- STEP 4: デザインUI選択・スタンプ・表面原画 -->
+        <!-- STEP 4 -->
         <div class="step-pane" data-pane="4">
           <div class="field-group">
             <label class="field-label">① うら面のデザイン（3つのUIから選ぶ）</label>
@@ -809,8 +896,7 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label">② 手書き風ワンポイントスタンプ</label>
-            <p class="help-text">中央の案内枠に添えるイラストを選べます（複数OK）。</p>
+            <label class="field-label">② ワンポイントスタンプ</label>
             <div class="sticker-grid" id="stickerPalette">
               <button type="button" class="sticker-btn active" data-sticker="☕">☕<span>カフェ</span></button>
               <button type="button" class="sticker-btn active" data-sticker="🎨">🎨<span>工作</span></button>
@@ -824,15 +910,14 @@
           </div>
 
           <div class="field-group">
-            <label class="field-label">③ おもて面の手書き原画（差し替え確認）</label>
-            <p class="help-text">通常は GitHub の <code>assets/front.png</code> を自動で読み込みます。手元の画像で試す場合はここから選べます。</p>
+            <label class="field-label">③ おもて面の手書き原画（front.png）</label>
+            <p class="help-text">自動で <code>assets/front.png</code>（または直下の <code>front.png</code>）を読み込みます。手元の画像で試す場合はここから選べます。</p>
             <input type="file" id="frontFileInput" accept="image/*">
           </div>
 
           <div class="field-group">
             <label class="field-label" for="baseSiteUrl">④ QRコードの飛び先ホームページURL</label>
             <input type="text" id="baseSiteUrl">
-            <p class="help-text">このURLの後ろに各カフェのIDが付いたQRコードが自動発行されます。</p>
           </div>
         </div>
       </div>
@@ -851,7 +936,8 @@
           <div class="fold-guide g1"></div>
           <div class="fold-guide g2"></div>
           <img id="frontBgImg" class="front-bg-img" src="assets/front.png" alt="パンフレットおもて面"
-               onerror="this.style.display='none';">
+               data-fallback="front.png"
+               onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallback;}else{this.style.display='none';}">
           <div class="front-fallback">
             <div class="front-col">
               <div>
@@ -884,7 +970,6 @@
         <div class="pamphlet-sheet back-sheet theme-crayon" id="backSheet">
           <div class="fold-guide g1"></div>
           <div class="fold-guide g2"></div>
-          <!-- JSで1〜3カフェ版を描画 -->
         </div>
       </div>
     </section>
@@ -957,7 +1042,7 @@
         theme: "theme-crayon",
         step: 1,
         view: "both",
-        districtTitle: "学区ごとのマップ",
+        districtTitle: "本町小学校",
         centerMemo: "どの「どこでもこどもカフェ」でも遊べます。はじめてのお友だちも、保護者の方も、まずは気軽にのぞいてみてくださいね！",
         stickers: ["☕", "🎨", "🧸"],
         mapMode: "auto",
@@ -980,6 +1065,17 @@
           "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[m]));
       }
+
+      // assets/name.png -> name.png -> 親に is-fallback クラス付与の順で安全に読み込む
+      window.handleAssetError = function(img, fileName) {
+        if (!img.dataset.triedRoot) {
+          img.dataset.triedRoot = "1";
+          img.src = fileName;
+        } else {
+          img.style.display = "none";
+          if (img.parentElement) img.parentElement.classList.add("is-fallback");
+        }
+      };
 
       function getCafe(id) {
         const base = state.cafes.find(c => c.id === id) || state.cafes[0] || {};
@@ -1022,7 +1118,7 @@
         const firstCafe = getCafe(first);
         if (firstCafe.address) {
           $("#mapSearchInput").value = firstCafe.address;
-          geocodeAddress(firstCafe.address, firstCafe.name);
+          geocodeAddress(firstCafe.address);
         }
       }
 
@@ -1094,19 +1190,31 @@
 
       function makeCafeCardHtml(c, qrDomId, compact = false) {
         const photo = c.hero1 || "https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&fit=crop&w=800&q=80";
+        const taglineClean = (c.tagline || "のびのび わいわい").replace(/\\n|\n/g, " ");
         return `
           <div class="panel-col">
-            <div class="photo-frame" style="${compact ? "width:175px; height:120px;" : ""}">
+            <div class="photo-frame" style="${compact ? "width:165px; height:112px;" : ""}">
               <img src="${esc(photo)}" alt="${esc(c.name)}">
             </div>
-            <h2 class="cafe-name">${esc(c.name || "カフェ名")}</h2>
-            <p class="cafe-tagline">${esc((c.tagline || "").replace(/\\n|\n/g, " "))}</p>
+
+            <div class="waku-name-wrap">
+              <img class="waku-bg-img" src="assets/waku.png" alt="" onerror="handleAssetError(this, 'waku.png')">
+              <h2 class="cafe-name-text">${esc(c.name || "カフェ名")}</h2>
+            </div>
+
+            <div class="kumo-wrap">
+              <img class="kumo-bg-img" src="assets/kumo.png" alt="" onerror="handleAssetError(this, 'kumo.png')">
+              <p class="kumo-text">${esc(taglineClean)}</p>
+            </div>
+
             <div class="cafe-meta">
               <div><strong>日時：</strong>${esc(c.schedule || "確認中")}</div>
               <div><strong>場所：</strong>${esc(c.address || "千葉市内")}</div>
               <div><strong>料金：</strong>${esc(c.price || "無料")}</div>
             </div>
+
             <div class="desc-box">${esc(c.intro || "地域の子どもたちが安心して過ごせる居場所です。")}</div>
+
             <div class="qr-footer">
               <div class="qr-box" id="${qrDomId}"></div>
               <div class="qr-text">
@@ -1121,17 +1229,23 @@
       function makeMapColumnHtml(tall = false) {
         return `
           <div class="panel-col">
+            <div class="hyosi-wrap">
+              <img class="hyosi-img" src="assets/hyosi.png" alt="どこでもこどもカフェマップ" onerror="handleAssetError(this, 'hyosi.png')">
+              <div class="hyosi-district-text">${esc(state.districtTitle)}</div>
+              <div class="hyosi-fallback-title">どこでも!! こどもカフェマップ 〜${esc(state.districtTitle)}版〜</div>
+            </div>
+
             <div class="map-card">
-              <h3 class="map-title">${esc(state.districtTitle)}</h3>
-              <div class="map-viewport" style="${tall ? "height:380px;" : ""}" id="mapViewport">
+              <div class="map-viewport" style="${tall ? "height:320px;" : ""}" id="mapViewport">
                 ${state.mapMode === "image" && state.mapImageUrl
                   ? `<img class="map-upload-img" src="${esc(state.mapImageUrl)}" alt="手書き地図">`
                   : `<div id="leafletContainer" class="handdrawn-map"></div>`}
                 <div class="map-sticker-layer">
-                  <div class="map-badge" style="left:50%; top:16%;">📍 ${esc(getCafe(state.slotIds[0]).name || "カフェ")} エリア</div>
+                  <div class="map-badge" style="left:50%; top:14%;">📍 ${esc(getCafe(state.slotIds[0]).name || "カフェ")} エリア</div>
                 </div>
               </div>
             </div>
+
             <div class="center-note-box">
               <div>
                 <h4>みんなの居場所へようこそ</h4>
@@ -1154,21 +1268,26 @@
         const qrTargets = [];
 
         if (state.layout === 1) {
-          // 1カフェゆったり版：左＝写真＆基本情報 / 中央＝マップ / 右＝紹介文＆主催者＆QR
+          const taglineClean = (c0.tagline || "のびのび わいわい").replace(/\\n|\n/g, " ");
           sheet.innerHTML = guides + `
             <div class="panel-col">
-              <div class="photo-frame" style="width:240px; height:175px;">
+              <div class="photo-frame" style="width:225px; height:160px;">
                 <img src="${esc(c0.hero1 || "")}" alt="${esc(c0.name)}">
               </div>
-              <h2 class="cafe-name" style="font-size:27px;">${esc(c0.name)}</h2>
-              <p class="cafe-tagline" style="font-size:15px;">${esc((c0.tagline || "").replace(/\\n|\n/g, " "))}</p>
-              <div class="cafe-meta" style="font-size:13.5px; flex:1;">
+              <div class="waku-name-wrap">
+                <img class="waku-bg-img" src="assets/waku.png" alt="" onerror="handleAssetError(this, 'waku.png')">
+                <h2 class="cafe-name-text" style="font-size:22px;">${esc(c0.name)}</h2>
+              </div>
+              <div class="kumo-wrap">
+                <img class="kumo-bg-img" src="assets/kumo.png" alt="" onerror="handleAssetError(this, 'kumo.png')">
+                <p class="kumo-text" style="font-size:13.5px;">${esc(taglineClean)}</p>
+              </div>
+              <div class="cafe-meta" style="font-size:13px; flex:1;">
                 <div><strong>対象エリア：</strong>${esc(c0.district || c0.ward || "千葉市")}</div>
                 <div><strong>開催日時：</strong>${esc(c0.schedule)}</div>
                 <div><strong>場所：</strong>${esc(c0.address)}</div>
                 <div><strong>料金：</strong>${esc(c0.price || "無料")}</div>
                 <div><strong>定員：</strong>${esc(c0.capacity || "約20名")}</div>
-                <div><strong>対象：</strong>${esc(c0.ageTarget || "高校生までのこども")}</div>
               </div>
             </div>
             ${makeMapColumnHtml(true)}
@@ -1189,7 +1308,6 @@
           `;
           qrTargets.push({ domId: "qr_slot_0", cafeId: c0.id });
         } else if (state.layout === 2) {
-          // 2カフェ標準版（添付レイアウト忠実再現：左カフェ1・中央マップ・右カフェ2）
           sheet.innerHTML = guides
             + makeCafeCardHtml(c0, "qr_slot_0")
             + makeMapColumnHtml(false)
@@ -1197,7 +1315,6 @@
           qrTargets.push({ domId: "qr_slot_0", cafeId: c0.id });
           qrTargets.push({ domId: "qr_slot_1", cafeId: c1.id });
         } else {
-          // 3カフェ学区まとめ版
           sheet.innerHTML = guides
             + makeCafeCardHtml(c0, "qr_slot_0", true)
             + makeCafeCardHtml(c2, "qr_slot_2", true)
@@ -1207,16 +1324,14 @@
           qrTargets.push({ domId: "qr_slot_1", cafeId: c1.id });
         }
 
-        // QRコード生成
         qrTargets.forEach(({ domId, cafeId }) => {
           const el = document.getElementById(domId);
           if (!el || typeof QRCode === "undefined") return;
           el.innerHTML = "";
           const targetUrl = `${state.baseSiteUrl}?cafe=${encodeURIComponent(cafeId)}`;
-          new QRCode(el, { text: targetUrl, width: 68, height: 68, correctLevel: QRCode.CorrectLevel.M });
+          new QRCode(el, { text: targetUrl, width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M });
         });
 
-        // 地図の初期化（1カフェ・2カフェ版で自動地図モード時）
         if (state.layout !== 3 && state.mapMode === "auto") {
           mountLeafletMap();
         }
@@ -1234,7 +1349,6 @@
           zoom: state.mapZoom,
           attributionControl: false
         });
-        // 国土地理院 淡色地図（無料・APIキー不要・日本語地名・印刷白抜けなし）
         L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
           maxZoom: 18,
           crossOrigin: true
