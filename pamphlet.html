@@ -102,7 +102,7 @@
     }
     .btn-green:hover { filter: brightness(0.95); }
 
-    /* ===== メインレイアウト ===== */
+    /* ===== メインレイアウト（PC：左操作・右プレビュー） ===== */
     .workspace {
       display: grid;
       grid-template-columns: 430px 1fr;
@@ -111,9 +111,6 @@
       margin: 0 auto;
       padding: 18px;
       align-items: start;
-    }
-    @media (max-width: 1120px) {
-      .workspace { grid-template-columns: 1fr; }
     }
 
     /* ===== 左：ステップ式操作パネル ===== */
@@ -200,7 +197,7 @@
     select, input[type="text"], textarea {
       width: 100%;
       font-family: inherit;
-      font-size: 1rem;
+      font-size: 16px; /* iOSズーム防止 */
       padding: 12px 14px;
       border: 2px solid var(--border);
       border-radius: 12px;
@@ -225,6 +222,7 @@
       font-weight: 700;
       font-size: 0.9rem;
       color: var(--ink);
+      min-height: 56px;
     }
     .choice-card small {
       display: block;
@@ -255,9 +253,9 @@
       background: #f5faf6;
       color: var(--ink);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 10px 12px;
       font-family: inherit;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 700;
       text-align: left;
       cursor: pointer;
@@ -311,33 +309,42 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 18px;
+      gap: 14px;
+      width: 100%;
     }
     .sheet-wrapper {
       width: 100%;
-      overflow-x: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 22px;
+      gap: 20px;
       padding-bottom: 16px;
     }
     .sheet-caption {
       font-weight: 900;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       color: var(--muted);
-      margin-bottom: -14px;
+      margin-bottom: -12px;
+      text-align: center;
+    }
+    /* スマホ・小画面で自動縮小フィットさせる外枠 */
+    .sheet-scale-box {
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.14);
+      background: #fff;
+      flex-shrink: 0;
     }
 
-    /* A4横比率 (297mm × 210mm) */
+    /* A4横実寸比率 (1040 × 735) */
     .pamphlet-sheet {
       width: 1040px;
       height: 735px;
       background: #fff;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.14);
       position: relative;
       overflow: hidden;
-      flex-shrink: 0;
+      transform-origin: top left;
     }
     .fold-guide {
       position: absolute;
@@ -351,7 +358,7 @@
     .fold-guide.g1 { left: 33.333%; }
     .fold-guide.g2 { left: 66.666%; }
 
-    /* ===== おもて面（原画ベース） ===== */
+    /* ===== おもて面 ===== */
     .front-sheet {
       background: #fdf9f0;
       display: grid;
@@ -445,7 +452,6 @@
     }
 
     /* ===== 手書き素材レイヤー（hyosi / waku / kumo） ===== */
-    /* 1. hyosi.png（裏の表紙：マップタイトル雲） */
     .hyosi-wrap {
       position: relative;
       width: 100%;
@@ -487,7 +493,6 @@
     .hyosi-wrap.is-fallback .hyosi-district-text { display: none; }
     .hyosi-wrap.is-fallback .hyosi-fallback-title { display: block; }
 
-    /* 2. waku.png（カフェ名の手書き横長枠） */
     .waku-name-wrap {
       position: relative;
       width: 100%;
@@ -523,7 +528,6 @@
       background: #fffdf8;
     }
 
-    /* 3. kumo.png（キャッチコピーの手書き雲） */
     .kumo-wrap {
       position: relative;
       width: 92%;
@@ -562,7 +566,6 @@
       padding: 6px 14px;
     }
 
-    /* パネル内パーツ */
     .panel-col {
       display: flex;
       flex-direction: column;
@@ -644,7 +647,6 @@
       font-size: 12px;
     }
 
-    /* 手書き風マップ枠 */
     .map-card {
       background: #fff;
       border: 4px solid #7eb387;
@@ -719,6 +721,105 @@
       margin-top: 4px;
     }
 
+    /* ===== スマホ専用ボトムナビゲーション（PCでは非表示） ===== */
+    .mobile-bottom-bar {
+      display: none;
+    }
+
+    @media (max-width: 1024px) {
+      body {
+        padding-bottom: 84px;
+      }
+      .app-header {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      .app-title {
+        font-size: 0.98rem;
+      }
+      .app-title small { display: none; }
+      .view-switcher {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .view-switcher .btn {
+        min-height: 40px;
+        padding: 6px 10px;
+        font-size: 0.82rem;
+        flex: 1;
+      }
+      #openPrintBtn { display: none; } /* 下部バーに集約 */
+
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        padding: 10px 12px;
+        gap: 14px;
+      }
+      /* スマホでは「上：リアルタイムプレビュー」「下：操作パネル」 */
+      .preview-area { order: 1; }
+      .control-panel {
+        order: 2;
+        width: 100%;
+      }
+      .step-tabs { display: none; } /* 下部バーと重複させない */
+      .step-body {
+        max-height: none;
+        overflow: visible;
+        padding: 14px;
+      }
+      .step-nav .btn {
+        flex: 1;
+        min-height: 52px;
+        font-size: 1rem;
+      }
+      .sheet-caption {
+        font-size: 0.82rem;
+      }
+
+      /* 画面最下部の固定ナビ */
+      .mobile-bottom-bar {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1200;
+        background: #fffdf8;
+        border-top: 2px solid var(--border);
+        box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+        gap: 2px;
+      }
+      .mb-btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        font-family: inherit;
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 700;
+        min-height: 56px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        cursor: pointer;
+      }
+      .mb-btn .ico { font-size: 1.25rem; line-height: 1; }
+      .mb-btn.active {
+        background: #fff0e5;
+        color: var(--accent-dark);
+      }
+      .mb-btn.mb-print {
+        background: var(--accent);
+        color: #fff;
+      }
+    }
+
     dialog {
       border: none;
       border-radius: 20px;
@@ -729,26 +830,34 @@
     }
     dialog::backdrop { background: rgba(0,0,0,0.45); }
 
+    /* ===== 印刷用スタイル（スマホ・PC共通でA4横実寸出力） ===== */
     @page {
       size: A4 landscape;
       margin: 0;
     }
     @media print {
-      body { background: #fff; }
-      .app-header, .control-panel, .sheet-caption, .fold-guide { display: none !important; }
+      body { background: #fff; padding-bottom: 0 !important; }
+      .app-header, .control-panel, .sheet-caption, .fold-guide, .mobile-bottom-bar { display: none !important; }
       .workspace { display: block; padding: 0; margin: 0; max-width: none; }
       .preview-area, .sheet-wrapper { display: block; padding: 0; gap: 0; overflow: visible; }
+      .sheet-scale-box {
+        width: 297mm !important;
+        height: 210mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        display: block !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .sheet-scale-box:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
       .pamphlet-sheet {
         display: grid !important;
         width: 297mm !important;
         height: 210mm !important;
-        box-shadow: none !important;
-        page-break-after: always;
-        break-after: page;
-      }
-      .pamphlet-sheet:last-of-type {
-        page-break-after: auto;
-        break-after: auto;
+        transform: none !important;
       }
       * {
         -webkit-print-color-adjust: exact !important;
@@ -761,7 +870,7 @@
 
   <header class="app-header">
     <div class="app-title">
-      <span style="font-size:1.6rem;">🎨</span>
+      <span style="font-size:1.5rem;">🎨</span>
       <div>
         どこでもこどもカフェ パンフレット作成
         <small>手書き素材を使って、選ぶだけで三つ折りパンフレットが作れます</small>
@@ -770,15 +879,15 @@
 
     <div class="view-switcher">
       <button type="button" class="btn active" data-view="both">おもて＋うら</button>
-      <button type="button" class="btn" data-view="front">おもて面だけ</button>
-      <button type="button" class="btn" data-view="back">うら面だけ</button>
+      <button type="button" class="btn" data-view="front">おもて面</button>
+      <button type="button" class="btn" data-view="back">うら面</button>
       <button type="button" class="btn btn-primary" id="openPrintBtn">🖨️ 印刷・PDF保存</button>
     </div>
   </header>
 
   <main class="workspace">
-    <!-- 左：操作パネル（全4ステップ） -->
-    <section class="control-panel">
+    <!-- 操作パネル（全4ステップ） -->
+    <section class="control-panel" id="controlPanel">
       <div class="step-tabs" role="tablist">
         <button type="button" class="step-tab active" data-step="1"><span class="num">1</span>カフェ選択</button>
         <button type="button" class="step-tab" data-step="2"><span class="num">2</span>文章づくり</button>
@@ -911,7 +1020,7 @@
 
           <div class="field-group">
             <label class="field-label">③ おもて面の手書き原画（front.png）</label>
-            <p class="help-text">自動で <code>assets/front.png</code>（または直下の <code>front.png</code>）を読み込みます。手元の画像で試す場合はここから選べます。</p>
+            <p class="help-text">自動で <code>assets/front.png</code>（または直下の <code>front.png</code>）を読み込みます。</p>
             <input type="file" id="frontFileInput" accept="image/*">
           </div>
 
@@ -928,52 +1037,65 @@
       </div>
     </section>
 
-    <!-- 右：パンフレット実寸プレビュー -->
-    <section class="preview-area">
+    <!-- パンフレット実寸プレビュー（スマホでは画面幅に合わせて自動縮小フィット） -->
+    <section class="preview-area" id="previewArea">
       <div class="sheet-wrapper">
-        <div class="sheet-caption" id="frontCaption">【おもて面】三つ折り表紙・ご利用案内（点線が折り目です）</div>
-        <div class="pamphlet-sheet front-sheet" id="frontSheet">
-          <div class="fold-guide g1"></div>
-          <div class="fold-guide g2"></div>
-          <img id="frontBgImg" class="front-bg-img" src="assets/front.png" alt="パンフレットおもて面"
-               data-fallback="front.png"
-               onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallback;}else{this.style.display='none';}">
-          <div class="front-fallback">
-            <div class="front-col">
-              <div>
-                <h3 style="margin:0 0 12px; font-size:18px;">ご利用になる子供、若者の<br>みなさん・保護者の皆様へ</h3>
-                <p style="font-size:13px; text-align:left;">・ご利用者は、高校生までのこどもとします。<br>・利用者には氏名、学年、緊急連絡先を確認させていただきます。<br>・どのどこでもカフェでも遊べます。</p>
+        <div class="sheet-caption" id="frontCaption">【おもて面】三つ折り表紙・ご利用案内</div>
+        <div class="sheet-scale-box" id="frontScaleBox">
+          <div class="pamphlet-sheet front-sheet" id="frontSheet">
+            <div class="fold-guide g1"></div>
+            <div class="fold-guide g2"></div>
+            <img id="frontBgImg" class="front-bg-img" src="assets/front.png" alt="パンフレットおもて面"
+                 data-fallback="front.png"
+                 onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallback;}else{this.style.display='none';}">
+            <div class="front-fallback">
+              <div class="front-col">
+                <div>
+                  <h3 style="margin:0 0 12px; font-size:18px;">ご利用になる子供、若者の<br>みなさん・保護者の皆様へ</h3>
+                  <p style="font-size:13px; text-align:left;">・ご利用者は、高校生までのこどもとします。<br>・利用者には氏名、学年、緊急連絡先を確認させていただきます。<br>・どのどこでもカフェでも遊べます。</p>
+                </div>
+                <div style="text-align:left; font-size:13px;">
+                  <strong>支援をしたいあなたは...</strong><br>
+                  市のHPから詳細を知れます。
+                </div>
               </div>
-              <div style="text-align:left; font-size:13px;">
-                <strong>支援をしたいあなたは...</strong><br>
-                市のHPから詳細を知れます。
+              <div class="front-col" style="justify-content:center;">
+                <h2 style="font-size:22px; margin:0 0 16px;">どこでもこどもカフェ...?</h2>
+                <div style="font-size:52px;">🧑‍🤝‍🧑</div>
+                <p style="font-size:16px; font-weight:700;">とってもたよりになる大人!!<br>♡大丈夫!! みんなのことちゃんと見守ってるよ!</p>
+              </div>
+              <div class="front-col" style="justify-content:center;">
+                <div style="font-size:64px;">🏡☕</div>
+                <h1 style="font-size:36px; margin:12px 0;">どこでも<br>こどもカフェ</h1>
+                <p style="font-size:12px; color:#777;">※ <code>assets/front.png</code> を配置すると<br>あなたの手書き原画がここに表示されます</p>
               </div>
             </div>
-            <div class="front-col" style="justify-content:center;">
-              <h2 style="font-size:22px; margin:0 0 16px;">どこでもこどもカフェ...?</h2>
-              <div style="font-size:52px;">🧑‍🤝‍🧑</div>
-              <p style="font-size:16px; font-weight:700;">とってもたよりになる大人!!<br>♡大丈夫!! みんなのことちゃんと見守ってるよ!</p>
+            <div class="front-qr-overlay">
+              <div id="cityQrBox"></div>
+              <span>千葉市HP</span>
             </div>
-            <div class="front-col" style="justify-content:center;">
-              <div style="font-size:64px;">🏡☕</div>
-              <h1 style="font-size:36px; margin:12px 0;">どこでも<br>こどもカフェ</h1>
-              <p style="font-size:12px; color:#777;">※ <code>assets/front.png</code> を配置すると<br>あなたの手書き原画がここに表示されます</p>
-            </div>
-          </div>
-          <div class="front-qr-overlay">
-            <div id="cityQrBox"></div>
-            <span>千葉市HP</span>
           </div>
         </div>
 
-        <div class="sheet-caption" id="backCaption">【うら面】各カフェ紹介・学区マップ（点線が折り目です）</div>
-        <div class="pamphlet-sheet back-sheet theme-crayon" id="backSheet">
-          <div class="fold-guide g1"></div>
-          <div class="fold-guide g2"></div>
+        <div class="sheet-caption" id="backCaption">【うら面】各カフェ紹介・学区マップ</div>
+        <div class="sheet-scale-box" id="backScaleBox">
+          <div class="pamphlet-sheet back-sheet theme-crayon" id="backSheet">
+            <div class="fold-guide g1"></div>
+            <div class="fold-guide g2"></div>
+          </div>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- スマホ専用 画面下部固定ナビ -->
+  <nav class="mobile-bottom-bar" aria-label="ステップ移動">
+    <button type="button" class="mb-btn active" data-mbstep="1"><span class="ico">🏠</span>カフェ</button>
+    <button type="button" class="mb-btn" data-mbstep="2"><span class="ico">✏️</span>文章</button>
+    <button type="button" class="mb-btn" data-mbstep="3"><span class="ico">🗺️</span>地図写真</button>
+    <button type="button" class="mb-btn" data-mbstep="4"><span class="ico">🎨</span>見た目</button>
+    <button type="button" class="mb-btn mb-print" id="mobilePrintBtn"><span class="ico">🖨️</span>印刷</button>
+  </nav>
 
   <dialog id="printDialog">
     <h3 style="margin-top:0;">🖨️ 印刷・PDF保存のかんたん手順</h3>
@@ -995,6 +1117,9 @@
   <script>
     (() => {
       "use strict";
+
+      const SHEET_W = 1040;
+      const SHEET_H = 735;
 
       const TEMPLATES = [
         {
@@ -1041,7 +1166,7 @@
         editSlot: 0,
         theme: "theme-crayon",
         step: 1,
-        view: "both",
+        view: window.innerWidth <= 1024 ? "back" : "both",
         districtTitle: "本町小学校",
         centerMemo: "どの「どこでもこどもカフェ」でも遊べます。はじめてのお友だちも、保護者の方も、まずは気軽にのぞいてみてくださいね！",
         stickers: ["☕", "🎨", "🧸"],
@@ -1066,7 +1191,6 @@
         }[m]));
       }
 
-      // assets/name.png -> name.png -> 親に is-fallback クラス付与の順で安全に読み込む
       window.handleAssetError = function(img, fileName) {
         if (!img.dataset.triedRoot) {
           img.dataset.triedRoot = "1";
@@ -1076,6 +1200,28 @@
           if (img.parentElement) img.parentElement.classList.add("is-fallback");
         }
       };
+
+      // 画面幅に合わせてA4プレビューを自動で縮小フィットさせる
+      function fitPreviewSheets() {
+        const previewEl = $("#previewArea");
+        if (!previewEl) return;
+        const availableW = Math.max(280, previewEl.clientWidth - 4);
+        const scale = Math.min(1, availableW / SHEET_W);
+        const scaledW = Math.round(SHEET_W * scale);
+        const scaledH = Math.round(SHEET_H * scale);
+
+        [
+          ["#frontScaleBox", "#frontSheet"],
+          ["#backScaleBox", "#backSheet"]
+        ].forEach(([boxSel, sheetSel]) => {
+          const box = $(boxSel);
+          const sheet = $(sheetSel);
+          if (!box || !sheet) return;
+          box.style.width = `${scaledW}px`;
+          box.style.height = `${scaledH}px`;
+          sheet.style.transform = `scale(${scale})`;
+        });
+      }
 
       function getCafe(id) {
         const base = state.cafes.find(c => c.id === id) || state.cafes[0] || {};
@@ -1196,25 +1342,20 @@
             <div class="photo-frame" style="${compact ? "width:165px; height:112px;" : ""}">
               <img src="${esc(photo)}" alt="${esc(c.name)}">
             </div>
-
             <div class="waku-name-wrap">
               <img class="waku-bg-img" src="assets/waku.png" alt="" onerror="handleAssetError(this, 'waku.png')">
               <h2 class="cafe-name-text">${esc(c.name || "カフェ名")}</h2>
             </div>
-
             <div class="kumo-wrap">
               <img class="kumo-bg-img" src="assets/kumo.png" alt="" onerror="handleAssetError(this, 'kumo.png')">
               <p class="kumo-text">${esc(taglineClean)}</p>
             </div>
-
             <div class="cafe-meta">
               <div><strong>日時：</strong>${esc(c.schedule || "確認中")}</div>
               <div><strong>場所：</strong>${esc(c.address || "千葉市内")}</div>
               <div><strong>料金：</strong>${esc(c.price || "無料")}</div>
             </div>
-
             <div class="desc-box">${esc(c.intro || "地域の子どもたちが安心して過ごせる居場所です。")}</div>
-
             <div class="qr-footer">
               <div class="qr-box" id="${qrDomId}"></div>
               <div class="qr-text">
@@ -1234,7 +1375,6 @@
               <div class="hyosi-district-text">${esc(state.districtTitle)}</div>
               <div class="hyosi-fallback-title">どこでも!! こどもカフェマップ 〜${esc(state.districtTitle)}版〜</div>
             </div>
-
             <div class="map-card">
               <div class="map-viewport" style="${tall ? "height:320px;" : ""}" id="mapViewport">
                 ${state.mapMode === "image" && state.mapImageUrl
@@ -1245,7 +1385,6 @@
                 </div>
               </div>
             </div>
-
             <div class="center-note-box">
               <div>
                 <h4>みんなの居場所へようこそ</h4>
@@ -1264,7 +1403,6 @@
         const c0 = getCafe(state.slotIds[0]);
         const c1 = getCafe(state.slotIds[1]);
         const c2 = getCafe(state.slotIds[2]);
-
         const qrTargets = [];
 
         if (state.layout === 1) {
@@ -1335,6 +1473,7 @@
         if (state.layout !== 3 && state.mapMode === "auto") {
           mountLeafletMap();
         }
+        fitPreviewSheets();
       }
 
       function mountLeafletMap() {
@@ -1404,12 +1543,17 @@
         });
       }
 
-      function setStep(num) {
+      function setStep(num, scrollToPanel = false) {
         state.step = Math.max(1, Math.min(4, num));
         $$(".step-tab").forEach(b => b.classList.toggle("active", Number(b.dataset.step) === state.step));
+        $$("[data-mbstep]").forEach(b => b.classList.toggle("active", Number(b.dataset.mbstep) === state.step));
         $$(".step-pane").forEach(p => p.classList.toggle("active", Number(p.dataset.pane) === state.step));
         $("#prevStepBtn").style.visibility = state.step === 1 ? "hidden" : "visible";
         $("#nextStepBtn").textContent = state.step === 4 ? "🖨️ 印刷・PDF保存へ" : "つぎへ →";
+
+        if (scrollToPanel && window.innerWidth <= 1024) {
+          $("#controlPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
 
       function setView(view) {
@@ -1417,15 +1561,17 @@
         $$("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
         const showFront = view === "both" || view === "front";
         const showBack = view === "both" || view === "back";
-        $("#frontSheet").style.display = showFront ? "grid" : "none";
+        $("#frontScaleBox").style.display = showFront ? "block" : "none";
         $("#frontCaption").style.display = showFront ? "block" : "none";
-        $("#backSheet").style.display = showBack ? "grid" : "none";
+        $("#backScaleBox").style.display = showBack ? "block" : "none";
         $("#backCaption").style.display = showBack ? "block" : "none";
-        if (showBack && leafletMap) setTimeout(() => leafletMap.invalidateSize(), 100);
+        fitPreviewSheets();
+        if (showBack && leafletMap) setTimeout(() => leafletMap.invalidateSize(), 120);
       }
 
       function bindEvents() {
         $$(".step-tab").forEach(b => b.addEventListener("click", () => setStep(Number(b.dataset.step))));
+        $$("[data-mbstep]").forEach(b => b.addEventListener("click", () => setStep(Number(b.dataset.mbstep), true)));
         $("#prevStepBtn").addEventListener("click", () => setStep(state.step - 1));
         $("#nextStepBtn").addEventListener("click", () => {
           if (state.step < 4) setStep(state.step + 1);
@@ -1554,12 +1700,15 @@
         });
 
         $("#openPrintBtn").addEventListener("click", () => $("#printDialog").showModal());
+        $("#mobilePrintBtn").addEventListener("click", () => $("#printDialog").showModal());
         $("#closePrintBtn").addEventListener("click", () => $("#printDialog").close());
         $("#execPrintBtn").addEventListener("click", () => {
           $("#printDialog").close();
           setView("both");
           setTimeout(() => window.print(), 250);
         });
+
+        window.addEventListener("resize", fitPreviewSheets);
       }
 
       async function init() {
@@ -1570,6 +1719,7 @@
         syncStep2Fields();
         renderCityQr();
         renderBackSheet();
+        setView(state.view);
         setStep(1);
       }
 
