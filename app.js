@@ -55,16 +55,17 @@
   }
 
   // 全内部リンクに現在の ?cafe=ID を引き継ぐ
-  function syncNavCafeParam() {
-    if (!state.currentId) return;
-    $$('a[href^="?"]').forEach(a => {
-      try {
-        const u = new URL(a.getAttribute("href"), location.href);
-        u.searchParams.set("cafe", state.currentId);
-        a.setAttribute("href", u.search + u.hash);
-      } catch (_) {}
-    });
-  }
+function syncNavCafeParam() {
+  if (!state.currentId) return;
+  $$('a[href^="?"]').forEach(a => {
+    try {
+      const u = new URL(a.getAttribute("href"), location.href);
+      u.searchParams.set("cafe", state.currentId);
+      if (isAdminMode) u.searchParams.set("admin", "1");
+      a.setAttribute("href", u.search + u.hash);
+    } catch (_) {}
+  });
+}
 
   function renderSelect() {
     if (!cafeSelect) return;
